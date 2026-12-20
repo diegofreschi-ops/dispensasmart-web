@@ -1,0 +1,27 @@
+{
+  "name": "dispensa-smart-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/copy-vendor.mjs",
+    "dev": "npm run vendor && vite",
+    "build": "npm run vendor && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "barcode-detector": "2.3.1",
+    "firebase": "11.1.0",
+    "preact": "10.25.4",
+    "tesseract.js": "5.1.1"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.9.4",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "typescript": "5.7.2",
+    "vite": "6.0.7",
+    "vite-plugin-pwa": "0.21.1",
+    "vitest": "2.1.8"
+  }
+}

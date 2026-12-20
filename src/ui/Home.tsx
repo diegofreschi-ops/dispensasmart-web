@@ -1,0 +1,265 @@
+import { useRef, useState } from "preact/hooks";
+import { daysLabel, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
+import { iconOf } from "../lib/foodIcons";
+import { openIcs } from "../lib/ics";
+import { daysLeft, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
+import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
+import { BarcodeScanner } from "./BarcodeScanner";
+import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
+import { Icon, type IconName } from "./Icon";
+
+type Sort = "expiry" | "name";
+type Status = "all" | "expiring" | "expired";
+const collator = new Intl.Collator("it", { sensitivity: "base" });
+
+export function Home() {
+  const { products, prefs, sync } = useStore();
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>(() => (localStorage.getItem("ds.sort") as Sort) ?? "expiry");
+  const [status, setStatus] = useState<Status>("all");
+  const [loc, setLoc] = useState<LocationKey | null>(null);
+  const [sheet, setSheet] = useState<"add" | "sort" | "settings" | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const today = todayEpochDay();
+  const lead = prefs.leadDays;
+  const all = products ?? [];
+
+  const q = query.trim().toLowerCase();
+  const visible = all
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.barcode.includes(q))
+    .filter((p) => !loc || locationOf(p.location) === loc)
+    .filter((p) => { const d = daysLeft(p, today); return status === "all" || (status === "expired" ? d < 0 : d >= 0 && d <= lead); })
+    .sort(sort === "expiry"
+      ? (a, b) => a.expiryEpochDay - b.expiryEpochDay || collator.compare(a.name, b.name)
+      : (a, b) => collator.compare(a.name, b.name) || a.expiryEpochDay - b.expiryEpochDay);
+
+  const groups: [string | null, Product[]][] = sort === "expiry"
+    ? [
+        ["⚠️  Scaduti", visible.filter((p) => daysLeft(p, today) < 0)],
+        [`⏰  In scadenza (entro ${lead} ${lead === 1 ? "giorno" : "giorni"})`, visible.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; })],
+        ["📅  Entro due settimane", visible.filter((p) => { const d = daysLeft(p, today); return d > lead && d <= 14; })],
+        ["🌿  Più avanti", visible.filter((p) => daysLeft(p, today) > Math.max(14, lead))],
+      ]
+    : [[null, visible]];
+
+  const expired = all.filter((p) => daysLeft(p, today) < 0).length;
+  const expiring = all.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; }).length;
+
+  const remove = (p: Product) => {
+    repo.delete(p);
+    showSnack(`"${p.name}" eliminato`, { label: "Annulla", run: () => repo.upsert(p, false) });
+  };
+
+  return (
+    <>
+      <header class="header">
+        <div class="row">
+          <div class="grow">
+            <div class="date">{formatHeader()}</div>
+            <h1>La mia dispensa</h1>
+          </div>
+          <button class="icon-btn" onClick={() => setSheet("sort")} aria-label="Ordina"><Icon name="sort" /></button>
+          <button class="icon-btn" onClick={() => go("#/share")} aria-label="Condivisione"><Icon name={prefs.household ? "group" : "groupAdd"} /></button>
+          <button class="icon-btn" onClick={() => setSheet("settings")} aria-label="Impostazioni"><Icon name="settings" /></button>
+        </div>
+        {prefs.household && <SyncChip sync={sync} />}
+        <label class="search">
+          <Icon name="search" />
+          <input type="search" placeholder="Cerca un prodotto…" value={query} onInput={(e) => setQuery(e.currentTarget.value)} enterKeyHint="search" />
+          {query && <button onClick={() => setQuery("")} aria-label="Cancella"><Icon name="close" /></button>}
+        </label>
+        <div class="stats">
+          <Stat icon="box" value={all.length} label="Prodotti" color="#fff" onClick={() => setStatus("all")} />
+          <Stat icon="timer" value={expiring} label="In scadenza" color="#FFD29A" onClick={() => setStatus("expiring")} />
+          <Stat icon="warning" value={expired} label="Scaduti" color="#FFB3B0" onClick={() => setStatus("expired")} />
+        </div>
+      </header>
+
+      <InstallHint />
+
+      <div class="chips">
+        {([["all", "Tutti", ""], ["expiring", "In scadenza", "orange"], ["expired", "Scaduti", "coral"]] as const).map(([k, l, c]) => (
+          <button class={`chip ${status === k ? "on " + c : ""}`} onClick={() => setStatus(k)}>{l}</button>
+        ))}
+        <div class="chip-sep" />
+        {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
+          <button class={`chip ${loc === k ? "on" : ""}`} onClick={() => setLoc(loc === k ? null : k)}>{LOCATIONS[k].emoji}  {LOCATIONS[k].label}</button>
+        ))}
+      </div>
+
+      {products !== null && visible.length === 0 && (
+        <div class="empty">
+          <div class="bubble">{all.length === 0 ? "🧺" : "🔍"}</div>
+          <h2>{all.length === 0 ? "La dispensa è vuota" : "Nessun prodotto trovato"}</h2>
+          <div class="muted">{all.length === 0 ? "Scansiona il codice a barre di un prodotto o aggiungilo a mano per tenere d'occhio le scadenze." : "Prova a cambiare la ricerca o i filtri."}</div>
+          {all.length === 0 && (
+            <div class="row" style={{ justifyContent: "center", marginTop: 20 }}>
+              <button class="btn outline sm" onClick={() => go("#/new")}><Icon name="edit" />A mano</button>
+              <button class="btn sm" onClick={() => setScanning(true)}><Icon name="scan" />Scansiona</button>
+            </div>
+          )}
+        </div>
+      )}
+      {products === null && <div class="empty muted"><div class="spinner" style={{ margin: "0 auto 12px" }} />Caricamento…</div>}
+
+      <div style={{ paddingBottom: 110 }}>
+        {groups.map(([title, list]) => list.length > 0 && (
+          <>
+            {title && <div class="section-title">{title}</div>}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} onDelete={() => remove(p)} />)}
+          </>
+        ))}
+      </div>
+
+      <button class="fab" onClick={() => setSheet("add")}><Icon name="add" />Aggiungi</button>
+
+      {sheet === "add" && (
+        <Sheet onClose={() => setSheet(null)}>
+          <h2>Aggiungi un prodotto</h2>
+          <button class="option" style={{ background: "#1F9D6B1a" }} onClick={() => { setSheet(null); setScanning(true); }}>
+            <div class="disc" style={{ background: "var(--green)" }}><Icon name="scan" size={28} /></div>
+            <div><div class="bold">Scansiona codice a barre</div><div class="small muted">Riconosco il prodotto e cerco la descrizione online</div></div>
+          </button>
+          <button class="option" style={{ background: "#FF8A3D1a" }} onClick={() => { setSheet(null); go("#/new"); }}>
+            <div class="disc" style={{ background: "var(--orange)" }}><Icon name="edit" size={26} /></div>
+            <div><div class="bold">Inserisci a mano</div><div class="small muted">Scrivi il nome del prodotto e la scadenza</div></div>
+          </button>
+        </Sheet>
+      )}
+      {sheet === "sort" && (
+        <Sheet onClose={() => setSheet(null)}>
+          <h2>Ordina per</h2>
+          {([["expiry", "Data di scadenza"], ["name", "Nome"]] as const).map(([k, l]) => (
+            <button class="option" style={{ background: sort === k ? "var(--mint)" : "var(--surface-var)", marginBottom: 8, padding: 14 }}
+              onClick={() => { setSort(k); localStorage.setItem("ds.sort", k); setSheet(null); }}>
+              <div class="grow bold">{l}</div>{sort === k && <Icon name="check" />}
+            </button>
+          ))}
+        </Sheet>
+      )}
+      {sheet === "settings" && <Settings lead={lead} products={all} onClose={() => setSheet(null)} />}
+      {scanning && (
+        <BarcodeScanner
+          onClose={() => setScanning(false)}
+          onManual={() => { setScanning(false); go("#/new"); }}
+          onResult={(code) => { setScanning(false); go("#/new?barcode=" + encodeURIComponent(code)); }}
+        />
+      )}
+    </>
+  );
+}
+
+function Stat({ icon, value, label, color, onClick }: { icon: IconName; value: number; label: string; color: string; onClick: () => void }) {
+  return (
+    <button class="stat" onClick={onClick}>
+      <span style={{ color }}><Icon name={icon} size={20} /></span>
+      <b>{value}</b><span>{label}</span>
+    </button>
+  );
+}
+
+function SyncChip({ sync }: { sync: SyncState }) {
+  const [icon, text]: [IconName, string] = typeof sync === "object" ? ["warning", sync.error]
+    : sync === "synced" ? ["cloudDone", "Dispensa condivisa · aggiornata"]
+    : sync === "pending" ? ["cloudUp", "Dispensa condivisa · invio modifiche…"]
+    : sync === "offline" ? ["cloudOff", "Dispensa condivisa · offline"] : ["group", "Dispensa condivisa"];
+  return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
+}
+
+function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; today: number; onDelete: () => void }) {
+  const days = daysLeft(p, today);
+  const st = statusOf(days, lead);
+  const l = LOCATIONS[locationOf(p.location)];
+  const sub = [p.brand, p.packageSize].filter(Boolean).join(" · ");
+  // Scorri la scheda verso sinistra per eliminare
+  const el = useRef<HTMLButtonElement>(null);
+  const start = useRef<{ x: number; y: number; dx: number; drag: boolean } | null>(null);
+  const onDown = (e: PointerEvent) => { start.current = { x: e.clientX, y: e.clientY, dx: 0, drag: false }; };
+  const onMove = (e: PointerEvent) => {
+    const s = start.current; if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.drag && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      s.drag = true; el.current!.classList.add("dragging"); el.current!.parentElement!.classList.add("swiping");
+    }
+    if (s.drag) { s.dx = Math.min(0, dx); el.current!.style.transform = `translateX(${s.dx}px)`; }
+  };
+  const onUp = () => {
+    const s = start.current; start.current = null; if (!s) return;
+    const card = el.current!; card.classList.remove("dragging");
+    if (s.drag && -s.dx > card.offsetWidth * 0.35) { card.style.transform = "translateX(-110%)"; setTimeout(onDelete, 180); }
+    else { card.style.transform = ""; setTimeout(() => card.parentElement?.classList.remove("swiping"), 220); }
+  };
+  return (
+    <div class="card-wrap">
+      <div class="card-bg"><Icon name="delete" /></div>
+      <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } go("#/edit/" + p.id); }}>
+        <FoodIconTile icon={iconOf(p)} />
+        <div class="grow">
+          <div class="name ellipsis">{p.name}</div>
+          {sub && <div class="small muted ellipsis">{sub}</div>}
+          <div style={{ marginTop: 6 }}>
+            <span class="pill">{l.emoji} {l.label}</span>{p.quantity > 1 && <span class="pill">× {p.quantity}</span>}
+          </div>
+          <div class={"status-text ellipsis" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · {formatShort(p.expiryEpochDay)}</div>
+        </div>
+        <div class="badge">
+          {days < 0 ? <><Icon name="warning" size={20} />scaduto</>
+            : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
+            : <><b>{days > 999 ? "999+" : days}</b>{days === 1 ? "giorno" : "giorni"}</>}
+        </div>
+      </button>
+    </div>
+  );
+}
+
+function Settings({ lead, products, onClose }: { lead: number; products: Product[]; onClose: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <Sheet onClose={onClose}>
+      <h2>Avvisi di scadenza</h2>
+      <div class="bold small">Considera "in scadenza" i prodotti che scadono entro:</div>
+      <div class="row" style={{ marginTop: 10, gap: 8 }}>
+        {[1, 2, 3, 5, 7].map((d) => <button class={"chip" + (lead === d ? " on" : "")} onClick={() => setPrefs({ leadDays: d })}>{d}</button>)}
+        <span class="muted small">giorni</span>
+      </div>
+      <div class="info-box" style={{ background: "var(--surface-var)", marginTop: 18, alignItems: "flex-start" }}>
+        <span style={{ color: "var(--green)" }}><Icon name="bell" /></span>
+        <div class="small">
+          Su iPhone le web app non possono inviare notifiche programmate. Puoi però aggiungere le scadenze al
+          <b> Calendario</b>: riceverai un avviso alle 9:00, {lead} {lead === 1 ? "giorno" : "giorni"} prima di ogni scadenza.
+        </div>
+      </div>
+      <button class="btn" style={{ marginTop: 14 }} disabled={products.length === 0} onClick={() => setConfirm(true)}>
+        <Icon name="calendar" />Aggiungi le scadenze al Calendario
+      </button>
+      {confirm && (
+        <Dialog onClose={() => setConfirm(false)}>
+          <h2>Aggiungere {products.length} scadenze al Calendario?</h2>
+          <div class="muted">Si aprirà il Calendario: tocca "Aggiungi tutti". Se lo rifai più avanti, gli eventi già presenti vengono aggiornati.</div>
+          <div class="actions">
+            <button class="text-btn" onClick={() => setConfirm(false)}>Annulla</button>
+            <button class="text-btn" onClick={() => { setConfirm(false); openIcs(products, lead); }}>Continua</button>
+          </div>
+        </Dialog>
+      )}
+    </Sheet>
+  );
+}
+
+function InstallHint() {
+  const [hidden, setHidden] = useState(() => localStorage.getItem("ds.installHint") === "no");
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone || matchMedia("(display-mode: standalone)").matches;
+  if (hidden || !ios || standalone) return null;
+  return (
+    <div class="install">
+      <div style={{ fontSize: 30 }}>📲</div>
+      <div class="grow small">
+        <b>Installa l'app sull'iPhone</b><br />
+        Tocca <span style={{ color: "var(--sky)" }}><Icon name="iosShare" size={16} /></span> <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.
+      </div>
+      <button class="icon-btn" style={{ color: "var(--muted)" }} onClick={() => { localStorage.setItem("ds.installHint", "no"); setHidden(true); }} aria-label="Chiudi"><Icon name="close" /></button>
+    </div>
+  );
+}

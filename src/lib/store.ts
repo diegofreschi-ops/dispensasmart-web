@@ -1,0 +1,90 @@
+import { useEffect, useState } from "preact/hooks";
+import * as cloud from "./cloud";
+import { type Product } from "./model";
+
+export type SyncState = "local" | "synced" | "pending" | "offline" | { error: string };
+
+interface Prefs { leadDays: number; household: string | null; userName: string }
+interface State { products: Product[] | null; sync: SyncState; prefs: Prefs; members: string[] }
+
+const LS_PRODUCTS = "ds.products";
+const LS_PREFS = "ds.prefs";
+
+const loadPrefs = (): Prefs => ({ leadDays: 3, household: null, userName: "", ...JSON.parse(localStorage.getItem(LS_PREFS) ?? "{}") });
+const loadLocal = (): Product[] => JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]");
+const saveLocal = (list: Product[]) => localStorage.setItem(LS_PRODUCTS, JSON.stringify(list));
+
+let state: State = { products: null, sync: "local", prefs: loadPrefs(), members: [] };
+const listeners = new Set<() => void>();
+const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
+
+let unsubProducts: () => void = () => {};
+let unsubMembers: () => void = () => {};
+
+function connect() {
+  unsubProducts(); unsubMembers();
+  const code = state.prefs.household;
+  if (!code) {
+    set({ products: loadLocal(), sync: "local", members: [] });
+    return;
+  }
+  set({ products: null, sync: "offline" });
+  unsubProducts = cloud.observeProducts(code, (s) => set({
+    products: s.items,
+    sync: s.error ? { error: s.error } : s.pending ? "pending" : s.fromCache ? "offline" : "synced",
+  }));
+  unsubMembers = cloud.observeHousehold(code, (members) => set({ members }));
+}
+
+export function setPrefs(patch: Partial<Prefs>) {
+  const prev = state.prefs.household;
+  const prefs = { ...state.prefs, ...patch };
+  localStorage.setItem(LS_PREFS, JSON.stringify(prefs));
+  set({ prefs });
+  if (prefs.household !== prev) connect();
+}
+
+export const getState = () => state;
+
+export function useStore(): State {
+  const [, force] = useState(0);
+  useEffect(() => { const l = () => force((x) => x + 1); listeners.add(l); return () => { listeners.delete(l); }; }, []);
+  return state;
+}
+
+/** Sorgente unica dei prodotti: locale oppure Firestore se collegati a una dispensa condivisa. */
+export const repo = {
+  get(id: string) { return state.products?.find((p) => p.id === id) ?? null; },
+  async findByBarcode(barcode: string) {
+    const local = state.products?.find((p) => p.barcode === barcode);
+    if (local) return local;
+    const code = state.prefs.household;
+    return code ? cloud.findByBarcode(code, barcode) : null;
+  },
+  upsert(p: Product, stamp = true) {
+    const q = stamp ? { ...p, updatedAt: Date.now(), updatedBy: state.prefs.userName } : p;
+    const code = state.prefs.household;
+    if (code) cloud.put(code, q);
+    else {
+      const list = loadLocal().filter((x) => x.id !== q.id).concat(q);
+      saveLocal(list);
+      set({ products: list });
+    }
+  },
+  delete(p: Product) {
+    const code = state.prefs.household;
+    if (code) cloud.remove(code, p.id);
+    else {
+      const list = loadLocal().filter((x) => x.id !== p.id);
+      saveLocal(list);
+      set({ products: list });
+    }
+  },
+  localCount: () => loadLocal().length,
+  /** Unisce i prodotti locali nella dispensa condivisa e svuota l'archivio locale. */
+  moveLocalToCloud(code: string) { loadLocal().forEach((p) => cloud.put(code, p)); saveLocal([]); },
+  /** Uscendo dalla condivisione resta una copia dei prodotti sul dispositivo. */
+  async copyCloudToLocal(code: string) { try { saveLocal(await cloud.getAll(code)); } catch { /* offline */ } },
+};
+
+connect();

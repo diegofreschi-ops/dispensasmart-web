@@ -1,0 +1,16 @@
+import { Edit } from "./ui/Edit";
+import { Home } from "./ui/Home";
+import { Share } from "./ui/Share";
+import { SnackHost, useRoute } from "./ui/common";
+
+export function App() {
+  const route = useRoute();
+  const [path, qs] = route.slice(1).split("?");
+  const params = new URLSearchParams(qs ?? "");
+  let page;
+  if (path.startsWith("/edit/")) page = <Edit key={route} id={decodeURIComponent(path.slice(6))} />;
+  else if (path === "/new") page = <Edit key={route} initialBarcode={params.get("barcode") ?? undefined} />;
+  else if (path === "/share") page = <Share />;
+  else page = <Home />;
+  return <>{page}<SnackHost /></>;
+}
