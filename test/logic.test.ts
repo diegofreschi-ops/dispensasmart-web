@@ -66,3 +66,31 @@ it("epochDayOfMillis usa il giorno locale", () => {
   expect(epochDayOfMillis(Date.now())).toBe(todayEpochDay());
   expect(epochDayOfMillis(Date.now() - 86_400_000)).toBe(todayEpochDay() - 1);
 });
+
+import { BarcodeConfirmer, isValidBarcode } from "../src/lib/barcodeConfirmer";
+describe("lettura codice a barre", () => {
+  it("cifra di controllo", () => {
+    expect(isValidBarcode("8076800195057", "ean_13")).toBe(true);
+    expect(isValidBarcode("8076800195058", "ean_13")).toBe(false);
+    expect(isValidBarcode("96385074", "ean_8")).toBe(true);
+    expect(isValidBarcode("036000291452", "upc_a")).toBe(true);
+    expect(isValidBarcode("04252614", "upc_e")).toBe(true);
+    expect(isValidBarcode("04252615", "upc_e")).toBe(false);
+    expect(isValidBarcode("ABC-123", "code_128")).toBe(true);
+  });
+  it("conferma dopo 3 letture uguali", () => {
+    const c = new BarcodeConfirmer();
+    expect(c.add("8076800195057", "ean_13", 0)).toEqual({ kind: "progress", value: "8076800195057", count: 1, required: 3 });
+    expect(c.add("8076800195058", "ean_13", 100).kind).toBe("progress"); // scartata
+    expect(c.add("4006381333931", "ean_13", 200)).toMatchObject({ value: "4006381333931", count: 1 });
+    expect(c.add("8076800195057", "ean_13", 300)).toMatchObject({ count: 2 });
+    expect(c.add("8076800195057", "ean_13", 400)).toEqual({ kind: "confirmed", value: "8076800195057" });
+  });
+  it("lettura incerta dopo 4 secondi", () => {
+    const c = new BarcodeConfirmer();
+    c.add("8076800195057", "ean_13", 0); c.add("4006381333931", "ean_13", 1000); c.add("4006381333931", "ean_13", 2000);
+    expect(c.add(null, "", 3000).kind).toBe("progress");
+    expect(c.add(null, "", 4000)).toEqual({ kind: "uncertain", candidate: "4006381333931" });
+    c.reset(); expect(c.add(null, "", 5000).kind).toBe("ignored");
+  });
+});
