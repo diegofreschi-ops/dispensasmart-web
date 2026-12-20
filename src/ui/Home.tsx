@@ -2,7 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
-import { daysLeft, isDeleted, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
+import { daysLeft, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
@@ -18,6 +18,7 @@ export function Home() {
   const [sort, setSort] = useState<Sort>(() => (localStorage.getItem("ds.sort") as Sort) ?? "expiry");
   const [status, setStatus] = useState<Status>("all");
   const [loc, setLoc] = useState<LocationKey | null>(null);
+  const [openedOnly, setOpenedOnly] = useState(false);
   const [sheet, setSheet] = useState<"add" | "sort" | "settings" | null>(null);
   const [scanning, setScanning] = useState(false);
   const today = todayEpochDay();
@@ -29,6 +30,7 @@ export function Home() {
   const visible = all
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.barcode.includes(q))
     .filter((p) => !loc || locationOf(p.location) === loc)
+    .filter((p) => !openedOnly || isOpened(p))
     .filter((p) => { const d = daysLeft(p, today); return status === "all" || (status === "expired" ? d < 0 : d >= 0 && d <= lead); })
     .sort(sort === "expiry"
       ? (a, b) => a.expiryEpochDay - b.expiryEpochDay || collator.compare(a.name, b.name)
@@ -95,6 +97,8 @@ export function Home() {
         {([["all", "Tutti", ""], ["expiring", "In scadenza", "orange"], ["expired", "Scaduti", "coral"]] as const).map(([k, l, c]) => (
           <button class={`chip ${status === k ? "on " + c : ""}`} onClick={() => setStatus(k)}>{l}</button>
         ))}
+        <div class="chip-sep" />
+        <button class={`chip ${openedOnly ? "on purple" : ""}`} onClick={() => setOpenedOnly(!openedOnly)}>📦  Confezione aperta</button>
         <div class="chip-sep" />
         {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
           <button class={`chip ${loc === k ? "on" : ""}`} onClick={() => setLoc(loc === k ? null : k)}>{LOCATIONS[k].emoji}  {LOCATIONS[k].label}</button>
@@ -221,6 +225,7 @@ function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; t
             <span class="pill">{l.emoji} {l.label}</span>{p.quantity > 1 && <span class="pill">× {p.quantity}</span>}
           </div>
           <div class={"status-text ellipsis" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · {formatShort(p.expiryEpochDay)}</div>
+          {isOpened(p) && <div class="opened-tag">📦 Confezione aperta</div>}
         </div>
         <div class="badge">
           {days < 0 ? <><Icon name="warning" size={20} />scaduto</>

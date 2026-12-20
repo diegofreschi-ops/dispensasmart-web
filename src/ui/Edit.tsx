@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { addDays, addMonths, daysLabel, formatLong, formatShort, fromIso, statusOf, toIso, todayEpochDay } from "../lib/dates";
+import { addDays, addMonths, daysLabel, epochDayOfMillis, formatLong, formatShort, fromIso, statusOf, toIso, todayEpochDay } from "../lib/dates";
 import { findIcon, suggestIcon, type FoodIcon } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
-import { emptyProduct, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
+import { emptyProduct, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { lookup, webSearchUrl, type ProductInfo } from "../lib/off";
 import { getState, repo, useStore } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { back, Dialog, FoodIconTile, IconPicker } from "./common";
+import { OpenedProposal } from "./OpenedProposal";
 import { DateScanner } from "./DateScanner";
 import { Icon } from "./Icon";
 
@@ -28,7 +29,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
   const [loaded, setLoaded] = useState(!editing);
   const [lk, setLk] = useState<LookupState>({ kind: "idle" });
   const [errors, setErrors] = useState(false);
-  const [overlay, setOverlay] = useState<"barcode" | "date" | "icon" | "delete" | null>(null);
+  const [overlay, setOverlay] = useState<"barcode" | "date" | "icon" | "delete" | "opened" | null>(null);
   const [showIngr, setShowIngr] = useState(false);
   const lookupSeq = useRef(0);
   const lead = prefs.leadDays;
@@ -222,6 +223,21 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
 
         <section class="section">
           <h2><Icon name="calendar" />Data di scadenza *</h2>
+          <label class={"opened-row" + (isOpened(form) ? " on" : "")}>
+            <span style={{ fontSize: 22 }}>📦</span>
+            <div class="grow">
+              <div class="bold">Confezione aperta</div>
+              <div class="small muted">{isOpened(form) ? `Aperta il ${formatShort(epochDayOfMillis(form.openedAt))}` : "Attivala quando apri il prodotto"}</div>
+            </div>
+            <input type="checkbox" class="switch" checked={isOpened(form)} aria-label="Confezione aperta"
+              onChange={(e) => {
+                if (e.currentTarget.checked) {
+                  const prev = editing ? repo.get(id!)?.openedAt : 0;
+                  update({ openedAt: prev && prev > 0 ? prev : Date.now() });
+                  setOverlay("opened");
+                } else update({ openedAt: 0 });
+              }} />
+          </label>
           <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""}`}>
             <div class="circle"><Icon name="calendar" /></div>
             <div class="grow">
@@ -266,6 +282,11 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
       {overlay === "icon" && (
         <IconPicker current={shown.emoji} suggested={suggested} onClose={() => setOverlay(null)}
           onPick={(i) => { update({ icon: i.emoji }); setIconManual(i.emoji !== suggested.emoji); setOverlay(null); }} />
+      )}
+      {overlay === "opened" && (
+        <OpenedProposal current={expirySet ? form.expiryEpochDay : null}
+          onAccept={(d) => { update({ expiryEpochDay: d }); setExpirySet(true); setOverlay(null); }}
+          onKeep={() => setOverlay(null)} />
       )}
       {overlay === "delete" && (
         <Dialog onClose={() => setOverlay(null)}>
