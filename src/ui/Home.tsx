@@ -21,6 +21,7 @@ export function Home() {
   const [openedOnly, setOpenedOnly] = useState(false);
   const [sheet, setSheet] = useState<"add" | "sort" | "settings" | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [searchScan, setSearchScan] = useState(false);
   const today = todayEpochDay();
   const lead = prefs.leadDays;
   const all = (products ?? []).filter((p) => !isDeleted(p));
@@ -79,11 +80,14 @@ export function Home() {
           <button class="icon-btn" onClick={() => setSheet("settings")} aria-label="Impostazioni"><Icon name="settings" /></button>
         </div>
         {prefs.household && <SyncChip sync={sync} />}
-        <label class="search">
-          <Icon name="search" />
-          <input type="search" placeholder="Cerca un prodotto…" value={query} onInput={(e) => setQuery(e.currentTarget.value)} enterKeyHint="search" />
-          {query && <button onClick={() => setQuery("")} aria-label="Cancella"><Icon name="close" /></button>}
-        </label>
+        <div class="search-row">
+          <label class="search">
+            <Icon name="search" />
+            <input type="search" placeholder="Cerca un prodotto…" value={query} onInput={(e) => setQuery(e.currentTarget.value)} enterKeyHint="search" />
+            {query && <button onClick={() => setQuery("")} aria-label="Cancella"><Icon name="close" /></button>}
+          </label>
+          <button class="search-scan" onClick={() => setSearchScan(true)} aria-label="Cerca con il codice a barre"><Icon name="scan" /></button>
+        </div>
         <div class="stats">
           <Stat icon="box" value={all.length} label="Prodotti" color="#fff" onClick={() => setStatus("all")} />
           <Stat icon="timer" value={expiring} label="In scadenza" color="#FFD29A" onClick={() => setStatus("expiring")} />
@@ -161,6 +165,19 @@ export function Home() {
         </Sheet>
       )}
       {sheet === "settings" && <Settings lead={lead} products={all} onClose={() => setSheet(null)} />}
+      {searchScan && (
+        <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
+          onClose={() => setSearchScan(false)}
+          onManual={() => setSearchScan(false)}
+          onResult={(code) => {
+            setSearchScan(false);
+            // il codice va nella ricerca, filtri azzerati perché il prodotto sia visibile
+            setQuery(code); setStatus("all"); setLoc(null); setOpenedOnly(false);
+            if (!all.some((p) => p.barcode === code))
+              showSnack(`Nessun prodotto con il codice ${code}`, { label: "Aggiungi", run: () => { setQuery(""); go("#/new?barcode=" + encodeURIComponent(code)); } });
+          }}
+        />
+      )}
       {scanning && (
         <BarcodeScanner
           onClose={() => setScanning(false)}

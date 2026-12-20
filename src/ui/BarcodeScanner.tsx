@@ -10,7 +10,9 @@ setZXingModuleOverrides({
   locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? new URL("vendor/zxing_reader.wasm", document.baseURI).href : prefix + path),
 });
 
-export function BarcodeScanner({ onResult, onClose, onManual }: { onResult: (code: string) => void; onClose: () => void; onManual?: () => void }) {
+export function BarcodeScanner({ onResult, onClose, onManual, title = "Scansiona il codice", manualLabel = "Inserisci a mano" }: {
+  onResult: (code: string) => void; onClose: () => void; onManual?: () => void; title?: string; manualLabel?: string;
+}) {
   const detector = useMemo(() => new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"] }), []);
   const confirmer = useMemo(() => new BarcodeConfirmer(), []);
   const done = useRef(false);
@@ -20,7 +22,7 @@ export function BarcodeScanner({ onResult, onClose, onManual }: { onResult: (cod
 
   return (
     <>
-      <CameraView title="Scansiona il codice" frameHeight="44vw" interval={120} paused={uncertain !== null} onClose={onClose} onFrame={async (v) => {
+      <CameraView title={title} frameHeight="44vw" interval={120} paused={uncertain !== null} onClose={onClose} onFrame={async (v) => {
         if (done.current || uncertain !== null) return;
         const codes = await detector.detect(v);
         const c = codes.find((x) => x.rawValue?.trim());
@@ -38,7 +40,7 @@ export function BarcodeScanner({ onResult, onClose, onManual }: { onResult: (cod
             </>
           ) : <div style={{ opacity: .9 }}>Inquadra il codice a barre nel riquadro</div>}
           {onManual && (
-            <button class="btn tonal sm" style={{ marginTop: 14 }} onClick={onManual}><Icon name="keyboard" />Inserisci a mano</button>
+            <button class="btn tonal sm" style={{ marginTop: 14 }} onClick={onManual}><Icon name="keyboard" />{manualLabel}</button>
           )}
         </div>
       </CameraView>

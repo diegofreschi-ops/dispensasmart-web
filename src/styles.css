@@ -42,11 +42,13 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .header .icon-btn { width: 40px; height: 40px; }
 .icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
 .icon-btn:active { background: rgba(255,255,255,.18); }
+.search-row { display: flex; gap: 10px; margin: 16px 6px 0 0; }
+.search-scan { flex: none; width: 52px; height: 52px; border-radius: 18px; background: var(--surface); color: var(--green); display: grid; place-items: center; }
 .search {
-  margin: 16px 6px 0 0; display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--ink);
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--ink);
   border-radius: 18px; padding: 0 14px; height: 52px;
 }
-.search input { border: 0; outline: 0; background: transparent; flex: 1; font-size: 17px; }
+.search input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; font-size: 17px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 6px 0 0; }
 .stat { background: rgba(255,255,255,.16); border-radius: 18px; padding: 10px 12px; text-align: left; color: #fff; }
 .stat b { display: block; font-size: 24px; font-weight: 800; margin-top: 2px; }
