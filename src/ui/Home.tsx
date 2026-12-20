@@ -2,7 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
-import { daysLeft, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
+import { daysLeft, isDeleted, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
@@ -22,7 +22,8 @@ export function Home() {
   const [scanning, setScanning] = useState(false);
   const today = todayEpochDay();
   const lead = prefs.leadDays;
-  const all = products ?? [];
+  const all = (products ?? []).filter((p) => !isDeleted(p));
+  const trashCount = (products ?? []).length - all.length;
 
   const q = query.trim().toLowerCase();
   const visible = all
@@ -59,8 +60,8 @@ export function Home() {
   const expiring = all.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; }).length;
 
   const remove = (p: Product) => {
-    repo.delete(p);
-    showSnack(`"${p.name}" eliminato`, { label: "Annulla", run: () => repo.upsert(p, false) });
+    repo.trash(p);
+    showSnack(`"${p.name}" spostato negli eliminati`, { label: "Annulla", run: () => repo.upsert(p, false) });
   };
 
   return (
@@ -98,6 +99,8 @@ export function Home() {
         {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
           <button class={`chip ${loc === k ? "on" : ""}`} onClick={() => setLoc(loc === k ? null : k)}>{LOCATIONS[k].emoji}  {LOCATIONS[k].label}</button>
         ))}
+        <div class="chip-sep" />
+        <button class="chip" onClick={() => go("#/trash")}>🗑️  Eliminati{trashCount > 0 ? ` (${trashCount})` : ""}</button>
       </div>
 
       {products !== null && visible.length === 0 && (
@@ -122,6 +125,9 @@ export function Home() {
             {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} onDelete={() => remove(p)} />)}
           </>
         ))}
+        {trashCount > 0 && (
+          <button class="text-btn trash-link" onClick={() => go("#/trash")}><Icon name="delete" size={20} />Eliminati ({trashCount})</button>
+        )}
       </div>
 
       <button class="fab" onClick={() => setSheet("add")}><Icon name="add" />Aggiungi</button>

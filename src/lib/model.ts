@@ -13,7 +13,11 @@ export interface Product {
   id: string; name: string; brand: string; barcode: string; description: string; ingredients: string;
   nutriscore: string; packageSize: string; imageUrl: string; quantity: number; location: string;
   expiryEpochDay: number; addedAt: number; updatedAt: number; updatedBy: string; icon: string;
+  /** Quando è stato spostato negli eliminati (0 = non eliminato) */
+  deletedAt: number;
 }
+
+export const isDeleted = (p: Product) => (p.deletedAt ?? 0) > 0;
 
 export const newId = () =>
   (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ??
@@ -25,7 +29,7 @@ export const newId = () =>
 export const emptyProduct = (): Product => ({
   id: newId(), name: "", brand: "", barcode: "", description: "", ingredients: "", nutriscore: "",
   packageSize: "", imageUrl: "", quantity: 1, location: "DISPENSA", expiryEpochDay: 0,
-  addedAt: Date.now(), updatedAt: Date.now(), updatedBy: "", icon: "",
+  addedAt: Date.now(), updatedAt: Date.now(), updatedBy: "", icon: "", deletedAt: 0,
 });
 
 export const daysLeft = (p: Product, today = todayEpochDay()) => p.expiryEpochDay - today;
@@ -37,7 +41,7 @@ export function fromData(id: string, d: Record<string, unknown>): Product {
     id, name: s("name"), brand: s("brand"), barcode: s("barcode"), description: s("description"),
     ingredients: s("ingredients"), nutriscore: s("nutriscore"), packageSize: s("packageSize"), imageUrl: s("imageUrl"),
     quantity: n("quantity", 1), location: s("location"), expiryEpochDay: n("expiryEpochDay"), addedAt: n("addedAt"),
-    updatedAt: n("updatedAt"), updatedBy: s("updatedBy"), icon: s("icon"),
+    updatedAt: n("updatedAt"), updatedBy: s("updatedBy"), icon: s("icon"), deletedAt: n("deletedAt"),
   };
 }
 

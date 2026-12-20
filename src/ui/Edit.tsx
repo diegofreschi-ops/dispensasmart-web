@@ -270,10 +270,10 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
       {overlay === "delete" && (
         <Dialog onClose={() => setOverlay(null)}>
           <h2>Eliminare il prodotto?</h2>
-          <div class="muted">"{form.name}" verrà rimosso dalla dispensa.</div>
+          <div class="muted">"{form.name}" verrà spostato negli eliminati: potrai ripristinarlo o cancellarlo definitivamente da lì.</div>
           <div class="actions">
             <button class="text-btn" onClick={() => setOverlay(null)}>Annulla</button>
-            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { repo.delete(form); back(); }}>Elimina</button>
+            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { const orig = repo.get(form.id); if (orig) repo.trash(orig); back(); }}>Elimina</button>
           </div>
         </Dialog>
       )}

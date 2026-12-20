@@ -71,7 +71,12 @@ export const repo = {
       set({ products: list });
     }
   },
-  delete(p: Product) {
+  /** Sposta il prodotto negli eliminati (sincronizzato con la famiglia). */
+  trash(p: Product) { this.upsert({ ...p, deletedAt: Date.now() }); },
+  /** Riporta in dispensa un prodotto eliminato. */
+  untrash(p: Product) { this.upsert({ ...p, deletedAt: 0 }); },
+  /** Cancellazione definitiva. */
+  deleteForever(p: Product) {
     const code = state.prefs.household;
     if (code) cloud.remove(code, p.id);
     else {

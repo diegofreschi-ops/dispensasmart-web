@@ -1,6 +1,7 @@
 import { Edit } from "./ui/Edit";
 import { Home } from "./ui/Home";
 import { Share } from "./ui/Share";
+import { Trash } from "./ui/Trash";
 import { SnackHost, useRoute } from "./ui/common";
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
   if (path.startsWith("/edit/")) page = <Edit key={route} id={decodeURIComponent(path.slice(6))} />;
   else if (path === "/new") page = <Edit key={route} initialBarcode={params.get("barcode") ?? undefined} />;
   else if (path === "/share") page = <Share />;
+  else if (path === "/trash") page = <Trash />;
   else page = <Home />;
   return <>{page}<SnackHost /></>;
 }
