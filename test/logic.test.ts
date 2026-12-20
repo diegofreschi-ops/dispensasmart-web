@@ -94,3 +94,16 @@ describe("lettura codice a barre", () => {
     c.reset(); expect(c.add(null, "", 5000).kind).toBe("ignored");
   });
 });
+
+describe("icone bevande", () => {
+  it("suggerimenti", () => {
+    const cases: [string, string][] = [
+      ["Vino rosso Chianti Classico", "🍷"], ["Nero d'Avola Sicilia DOC", "🍷"], ["Vino bianco Falanghina", "🥂"],
+      ["Pinot Grigio delle Venezie", "🥂"], ["Prosecco Superiore DOCG", "🍾"], ["Spumante Brut", "🍾"],
+      ["Birra Peroni", "🍺"], ["Ichnusa non filtrata", "🍺"], ["Succo ACE Santal", "🧃"], ["Spremuta d'arancia", "🧃"],
+      ["Crodino", "🍹"], ["Aperol Spritz pronto", "🍹"], ["Red Bull", "🥤"],
+      ["Yogurt Müller", "🥣"], ["Rosette di pane", "🍞"], ["Alette di pollo", "🍗"],
+    ];
+    expect(cases.filter(([n, e]) => suggestIcon(n, "").emoji !== e).map(([n]) => n)).toEqual([]);
+  });
+});
