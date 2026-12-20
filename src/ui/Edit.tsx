@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { addDays, addMonths, daysLabel, epochDayOfMillis, formatLong, formatShort, fromIso, statusOf, toIso, todayEpochDay } from "../lib/dates";
-import { findIcon, suggestIcon, type FoodIcon } from "../lib/foodIcons";
+import { findIcon, iconSuggestions, suggestIcon, type FoodIcon } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
 import { emptyProduct, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { lookup, webSearchUrl, type ProductInfo } from "../lib/off";
@@ -280,7 +280,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
         <DateScanner onClose={() => setOverlay(null)} onResult={(d) => { setOverlay(null); update({ expiryEpochDay: d }); setExpirySet(true); }} />
       )}
       {overlay === "icon" && (
-        <IconPicker current={shown.emoji} suggested={suggested} onClose={() => setOverlay(null)}
+        <IconPicker current={shown.emoji} suggested={suggested} suggestions={iconSuggestions(form.name, form.description)} onClose={() => setOverlay(null)}
           onPick={(i) => { update({ icon: i.emoji }); setIconManual(i.emoji !== suggested.emoji); setOverlay(null); }} />
       )}
       {overlay === "opened" && (

@@ -30,9 +30,10 @@ export function Dialog({ onClose, children }: { onClose: () => void; children: C
   );
 }
 
-export function IconPicker({ current, suggested, onPick, onClose }: {
-  current: string; suggested: FoodIcon; onPick: (i: FoodIcon) => void; onClose: () => void;
+export function IconPicker({ current, suggested, suggestions, onPick, onClose }: {
+  current: string; suggested: FoodIcon; suggestions?: FoodIcon[]; onPick: (i: FoodIcon) => void; onClose: () => void;
 }) {
+  const list = suggestions?.length ? suggestions : [suggested];
   const Cell = ({ i }: { i: FoodIcon }) => (
     <button class={"icon-cell" + (i.emoji === current ? " on" : "")} onClick={() => onPick(i)}>
       <FoodIconTile icon={i} size={52} /><span>{i.label}</span>
@@ -42,8 +43,8 @@ export function IconPicker({ current, suggested, onPick, onClose }: {
     <Sheet onClose={onClose}>
       <h2>Scegli l'icona</h2>
       <div class="icon-grid">
-        <div class="group-title">✨ Suggerita dal nome</div>
-        <Cell i={suggested} />
+        <div class="group-title">✨ {list.length > 1 ? "Suggerite dal nome" : "Suggerita dal nome"}</div>
+        {list.map((i) => <Cell key={"s" + i.emoji} i={i} />)}
         {CATEGORIES.map((c) => (
           <>
             <div class="group-title">{c.label}</div>

@@ -33,6 +33,34 @@ function bestIn(text: string): FoodIcon | null {
   return best?.icon ?? null;
 }
 
+/** Tutte le icone le cui parole chiave compaiono nel testo, in ordine di posizione (a parità la più lunga). */
+function allIn(text: string): FoodIcon[] {
+  const t = " " + normalize(text) + " ";
+  const found: { icon: FoodIcon; index: number; len: number }[] = [];
+  for (const { icon, kws } of compiled) {
+    let best: { icon: FoodIcon; index: number; len: number } | null = null;
+    for (const kw of kws) {
+      if (!kw) continue;
+      const idx = firstWordStart(t, kw);
+      if (idx >= 0 && (!best || idx < best.index || (idx === best.index && kw.length > best.len))) best = { icon, index: idx, len: kw.length };
+    }
+    if (best) found.push(best);
+  }
+  return found.sort((a, b) => a.index - b.index || b.len - a.len).map((m) => m.icon);
+}
+
+/**
+ * Icone suggerite per il selettore: la prima è quella di suggestIcon, poi le altre trovate nelle
+ * parole del nome e della descrizione; se ne trova una sola si completa con icone della stessa categoria.
+ */
+export function iconSuggestions(name: string, description = "", max = 6): FoodIcon[] {
+  const first = suggestIcon(name, description);
+  if (first === DEFAULT_ICON) return [];
+  const found = new Set<FoodIcon>([first, ...allIn(name), ...allIn(description)]);
+  if (found.size < 2) ICONS.filter((i) => i.category === first.category).forEach((i) => found.add(i));
+  return [...found].slice(0, max);
+}
+
 export function suggestIcon(name: string, description = ""): FoodIcon {
   return bestIn(name) ?? bestIn(description) ?? DEFAULT_ICON;
 }

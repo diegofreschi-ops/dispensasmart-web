@@ -107,3 +107,18 @@ describe("icone bevande", () => {
     expect(cases.filter(([n, e]) => suggestIcon(n, "").emoji !== e).map(([n]) => n)).toEqual([]);
   });
 });
+
+import { iconSuggestions } from "../src/lib/foodIcons";
+describe("icone suggerite multiple", () => {
+  const sug = (n: string, d = "") => iconSuggestions(n, d).map((i) => i.emoji).join("");
+  it("in ordine di parola, come su Android", () => {
+    expect(sug("Tortellini al prosciutto crudo e parmigiano")).toBe("🥟🥓🧀");
+    expect(sug("Succo di mela e carota").startsWith("🧃🍎🥕")).toBe(true);
+    expect(sug("Insalata di pollo")).toBe(suggestIcon("Insalata di pollo").emoji + "🍗");
+    expect(sug("Galbanino", "Formaggio a pasta filata").startsWith("🧀")).toBe(true);
+    const one = iconSuggestions("Birra Peroni");
+    expect(one[0].emoji).toBe("🍺");
+    expect(one.length >= 4 && one.every((i) => i.category === one[0].category)).toBe(true);
+    expect(iconSuggestions("Prodotto misterioso")).toEqual([]);
+  });
+});
