@@ -264,3 +264,16 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .scan-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
 .scan-dots span { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.3); transition: background .15s; }
 .scan-dots span.on { background: #7FE0B4; }
+
+/* Account email */
+.auth { display: flex; flex-direction: column; gap: 10px; }
+.auth > .field { margin: 0; }
+.icon-field .iwrap { display: flex; align-items: center; gap: 4px; border: 1px solid var(--outline-strong); border-radius: 14px; padding-left: 12px; color: var(--muted); }
+.icon-field .iwrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.icon-field .iwrap input { border: 0 !important; box-shadow: none !important; flex: 1; min-width: 0; }
+.icon-field .iwrap .icon-btn { width: 40px; height: 40px; color: var(--muted); }
+.text-btn.center { align-self: center; }
+.auth-switch { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 14px; }
+.member > span { display: flex; flex-direction: column; line-height: 1.2; }
+.member small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.spinner.dark { display: inline-block; color: var(--green); }

@@ -5,7 +5,11 @@ import { type Product } from "./model";
 export type SyncState = "local" | "synced" | "pending" | "offline" | { error: string };
 
 interface Prefs { leadDays: number; household: string | null; userName: string }
-interface State { products: Product[] | null; sync: SyncState; prefs: Prefs; members: string[] }
+interface State {
+  products: Product[] | null; sync: SyncState; prefs: Prefs; members: cloud.Member[];
+  /** undefined = non ancora noto, null = nessun account email */
+  account: cloud.Account | null | undefined;
+}
 
 const LS_PRODUCTS = "ds.products";
 const LS_PREFS = "ds.prefs";
@@ -14,12 +18,24 @@ const loadPrefs = (): Prefs => ({ leadDays: 3, household: null, userName: "", ..
 const loadLocal = (): Product[] => JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]");
 const saveLocal = (list: Product[]) => localStorage.setItem(LS_PRODUCTS, JSON.stringify(list));
 
-let state: State = { products: null, sync: "local", prefs: loadPrefs(), members: [] };
+let state: State = { products: null, sync: "local", prefs: loadPrefs(), members: [], account: undefined };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
 
 let unsubProducts: () => void = () => {};
 let unsubMembers: () => void = () => {};
+
+let authWatched = false;
+/** Avvia (una sola volta) l'ascolto dell'account Firebase; quando cambia, ricollega la dispensa condivisa. */
+export function watchAccount() {
+  if (authWatched) return;
+  authWatched = true;
+  cloud.onAccount((account) => {
+    const changed = account?.uid !== state.account?.uid;
+    set({ account });
+    if (changed && state.prefs.household) connect();
+  });
+}
 
 function connect() {
   unsubProducts(); unsubMembers();
@@ -28,6 +44,7 @@ function connect() {
     set({ products: loadLocal(), sync: "local", members: [] });
     return;
   }
+  watchAccount();
   set({ products: null, sync: "offline" });
   unsubProducts = cloud.observeProducts(code, (s) => set({
     products: s.items,
