@@ -3,6 +3,7 @@ const DAY = 86_400_000;
 
 export const epochDayOf = (y: number, m: number, d: number) => Math.round(Date.UTC(y, m - 1, d) / DAY);
 export const todayEpochDay = () => { const n = new Date(); return epochDayOf(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+export const epochDayOfMillis = (ms: number) => { const n = new Date(ms); return epochDayOf(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
 export const toUtcDate = (ed: number) => new Date(ed * DAY);
 export const isValidDate = (y: number, m: number, d: number) => {
   if (m < 1 || m > 12 || d < 1) return false;

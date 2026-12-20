@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseExpiry } from "../src/lib/dateParser";
-import { epochDayOf } from "../src/lib/dates";
+import { epochDayOf, epochDayOfMillis, todayEpochDay } from "../src/lib/dates";
 import { suggestIcon } from "../src/lib/foodIcons";
 
 const today = epochDayOf(2026, 12, 20);
@@ -60,4 +60,9 @@ describe("icone (stessi casi dell'app Android)", () => {
     expect(wrong).toEqual([]);
   });
   it("usa la descrizione", () => expect(suggestIcon("Galbanino", "Formaggio a pasta filata").emoji).toBe("🧀"));
+});
+
+it("epochDayOfMillis usa il giorno locale", () => {
+  expect(epochDayOfMillis(Date.now())).toBe(todayEpochDay());
+  expect(epochDayOfMillis(Date.now() - 86_400_000)).toBe(todayEpochDay() - 1);
 });

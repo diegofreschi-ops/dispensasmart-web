@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { daysLabel, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
+import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
 import { daysLeft, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
@@ -8,7 +8,7 @@ import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
 import { Icon, type IconName } from "./Icon";
 
-type Sort = "expiry" | "name";
+type Sort = "expiry" | "name" | "added";
 type Status = "all" | "expiring" | "expired";
 const collator = new Intl.Collator("it", { sensitivity: "base" });
 
@@ -31,7 +31,9 @@ export function Home() {
     .filter((p) => { const d = daysLeft(p, today); return status === "all" || (status === "expired" ? d < 0 : d >= 0 && d <= lead); })
     .sort(sort === "expiry"
       ? (a, b) => a.expiryEpochDay - b.expiryEpochDay || collator.compare(a.name, b.name)
-      : (a, b) => collator.compare(a.name, b.name) || a.expiryEpochDay - b.expiryEpochDay);
+      : sort === "added"
+        ? (a, b) => b.addedAt - a.addedAt || collator.compare(a.name, b.name)
+        : (a, b) => collator.compare(a.name, b.name) || a.expiryEpochDay - b.expiryEpochDay);
 
   const groups: [string | null, Product[]][] = sort === "expiry"
     ? [
@@ -40,7 +42,18 @@ export function Home() {
         ["📅  Entro due settimane", visible.filter((p) => { const d = daysLeft(p, today); return d > lead && d <= 14; })],
         ["🌿  Più avanti", visible.filter((p) => daysLeft(p, today) > Math.max(14, lead))],
       ]
-    : [[null, visible]];
+    : sort === "added"
+      ? (() => {
+          const ago = (p: Product) => today - epochDayOfMillis(p.addedAt);
+          return [
+            ["🆕  Oggi", visible.filter((p) => ago(p) <= 0)],
+            ["🕐  Ieri", visible.filter((p) => ago(p) === 1)],
+            ["📆  Ultimi 7 giorni", visible.filter((p) => { const d = ago(p); return d >= 2 && d <= 7; })],
+            ["🗓️  Ultimi 30 giorni", visible.filter((p) => { const d = ago(p); return d >= 8 && d <= 30; })],
+            ["📦  Più di un mese fa", visible.filter((p) => ago(p) > 30)],
+          ] as [string | null, Product[]][];
+        })()
+      : [[null, visible]];
 
   const expired = all.filter((p) => daysLeft(p, today) < 0).length;
   const expiring = all.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; }).length;
@@ -129,7 +142,7 @@ export function Home() {
       {sheet === "sort" && (
         <Sheet onClose={() => setSheet(null)}>
           <h2>Ordina per</h2>
-          {([["expiry", "Data di scadenza"], ["name", "Nome"]] as const).map(([k, l]) => (
+          {([["expiry", "Data di scadenza"], ["name", "Nome"], ["added", "Data di inserimento (più recenti)"]] as const).map(([k, l]) => (
             <button class="option" style={{ background: sort === k ? "var(--mint)" : "var(--surface-var)", marginBottom: 8, padding: 14 }}
               onClick={() => { setSort(k); localStorage.setItem("ds.sort", k); setSheet(null); }}>
               <div class="grow bold">{l}</div>{sort === k && <Icon name="check" />}
