@@ -291,3 +291,6 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 
 /* Scorrimento al campo da completare: lascia spazio alla barra in alto */
 .scroll-target { scroll-margin-top: calc(var(--safe-top) + 72px); }
+.segmented.err { border-color: var(--coral); }
+.segmented.err button { border-right-color: var(--coral); }
+.field-err { color: var(--coral); font-size: 12px; margin: 6px 0 0 12px; }

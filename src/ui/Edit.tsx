@@ -24,7 +24,8 @@ const toInfo = (p: Product): ProductInfo => ({
 export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: string }) {
   const { products, prefs } = useStore();
   const editing = !!id;
-  const [form, setForm] = useState<Product>(() => emptyProduct());
+  // Nuovo prodotto: posizione vuota, la sceglie sempre l'utente
+  const [form, setForm] = useState<Product>(() => newForm());
   const [expirySet, setExpirySet] = useState(false);
   const [iconManual, setIconManual] = useState(false);
   const [loaded, setLoaded] = useState(!editing);
@@ -34,7 +35,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
   const [showIngr, setShowIngr] = useState(false);
   const lookupSeq = useRef(0);
   /** Il modulo com'era all'apertura, per capire se ci sono modifiche non salvate. */
-  const [initialKey, setInitialKey] = useState<string | null>(() => (editing ? null : formKey(emptyProduct(), false)));
+  const [initialKey, setInitialKey] = useState<string | null>(() => (editing ? null : formKey(newForm(), false)));
   /** Azione in attesa di conferma (uscire o aprire un altro prodotto). */
   const [pending, setPending] = useState<(() => void) | null>(null);
   const leaving = useRef(false);
@@ -71,7 +72,8 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     const known = await repo.findByBarcode(code);
     if (seq !== lookupSeq.current) return;
     if (known && known.id !== form.id) {
-      applyInfo(toInfo(known), true, known.location);
+      // la posizione di un nuovo prodotto non viene copiata dall'archivio
+      applyInfo(toInfo(known), true, editing ? known.location : undefined);
       setLk({ kind: "found", info: toInfo(known), fromHistory: true });
       return;
     }
@@ -120,15 +122,18 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
 
   const nameRef = useRef<HTMLElement>(null);
   const expiryRef = useRef<HTMLElement>(null);
+  const locationRef = useRef<HTMLElement>(null);
 
   function save(after: () => void = back) {
-    if (!form.name.trim() || !expirySet) {
+    const noLocation = !form.location;
+    if (!form.name.trim() || !expirySet || noLocation) {
       setErrors(true);
       const noName = !form.name.trim();
-      // Messaggio e scorrimento fino al campo da completare (prima la data di scadenza)
-      showSnack(!expirySet && noName ? "Inserisci il nome e la data di scadenza"
+      // Messaggio e scorrimento fino al campo da completare. Priorità: posizione, data di scadenza, nome
+      showSnack(noLocation ? "Scegli dove conservi il prodotto: Frigo, Freezer o Dispensa"
+        : !expirySet && noName ? "Inserisci il nome e la data di scadenza"
         : !expirySet ? "Inserisci la data di scadenza per salvare il prodotto" : "Inserisci il nome del prodotto");
-      (!expirySet ? expiryRef : nameRef).current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      (noLocation ? locationRef : !expirySet ? expiryRef : nameRef).current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const p: Product = {
@@ -246,8 +251,8 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
             <textarea rows={2} value={form.description} onInput={(e) => update({ description: e.currentTarget.value })} onBlur={() => suggestNow()} /></label>
         </section>
 
-        <section class="section">
-          <h2>Quantità e posizione</h2>
+        <section class="section scroll-target" ref={locationRef}>
+          <h2>Quantità e posizione *</h2>
           <div class="row">
             <div class="grow">Quantità</div>
             <div class="stepper">
@@ -256,11 +261,12 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
               <button class="round-btn" onClick={() => update({ quantity: Math.min(999, form.quantity + 1) })} aria-label="Più"><Icon name="add" /></button>
             </div>
           </div>
-          <div class="segmented">
+          <div class={"segmented" + (errors && !form.location ? " err" : "")}>
             {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
-              <button class={locationOf(form.location) === k ? "on" : ""} onClick={() => update({ location: k })}>{LOCATIONS[k].emoji} {LOCATIONS[k].label}</button>
+              <button class={form.location && locationOf(form.location) === k ? "on" : ""} onClick={() => update({ location: k })}>{LOCATIONS[k].emoji} {LOCATIONS[k].label}</button>
             ))}
           </div>
+          {errors && !form.location && <div class="field-err">Scegli dove conservi il prodotto</div>}
         </section>
 
         <section class="section scroll-target" ref={expiryRef}>
@@ -280,14 +286,14 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
                 } else update({ openedAt: 0 });
               }} />
           </label>
-          <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""}`}>
+          <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet && form.location ? "err" : ""}`}>
             <div class="circle"><Icon name="calendar" /></div>
             <div class="grow">
               {expirySet ? (
                 <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.expiryEpochDay)}</div>
                   <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(days!)}</div></>
               ) : (
-                <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
+                <><div class="bold" style={errors && form.location ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
                   <div class="small muted">Tocca per aprire il calendario</div></>
               )}
             </div>
@@ -359,6 +365,8 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     </>
   );
 }
+
+const newForm = (): Product => ({ ...emptyProduct(), location: "" });
 
 /** Campi che contano per le "modifiche non salvate". */
 function formKey(p: Product, expirySet: boolean) {
