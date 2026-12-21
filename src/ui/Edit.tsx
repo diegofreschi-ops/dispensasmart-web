@@ -6,7 +6,7 @@ import { emptyProduct, isOpened, LOCATIONS, locationOf, type LocationKey, type P
 import { lookup, webSearchUrl, type ProductInfo } from "../lib/off";
 import { getState, repo, useStore } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
-import { back, Dialog, FoodIconTile, go, IconPicker, setLeaveGuard } from "./common";
+import { back, Dialog, FoodIconTile, go, IconPicker, setLeaveGuard, showSnack } from "./common";
 import { findSimilar, type SimilarMatch } from "../lib/similar";
 import { OpenedProposal } from "./OpenedProposal";
 import { DateScanner } from "./DateScanner";
@@ -118,8 +118,19 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
   };
   const exitNow = (action: () => void) => { leaving.current = true; action(); };
 
+  const nameRef = useRef<HTMLElement>(null);
+  const expiryRef = useRef<HTMLElement>(null);
+
   function save(after: () => void = back) {
-    if (!form.name.trim() || !expirySet) { setErrors(true); return; }
+    if (!form.name.trim() || !expirySet) {
+      setErrors(true);
+      const noName = !form.name.trim();
+      // Messaggio e scorrimento fino al campo da completare (prima la data di scadenza)
+      showSnack(!expirySet && noName ? "Inserisci il nome e la data di scadenza"
+        : !expirySet ? "Inserisci la data di scadenza per salvare il prodotto" : "Inserisci il nome del prodotto");
+      (!expirySet ? expiryRef : nameRef).current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const p: Product = {
       ...form, name: form.name.trim(), brand: form.brand.trim(), barcode: form.barcode.trim(),
       description: form.description.trim(), packageSize: form.packageSize.trim(),
@@ -206,7 +217,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
           )}
         </section>
 
-        <section class="section">
+        <section class="section scroll-target" ref={nameRef}>
           <h2>Prodotto</h2>
           <div class="row" style={{ alignItems: "flex-start", gap: 12 }}>
             <button class="icon-edit" style={{ marginTop: 22 }} onClick={() => setOverlay("icon")} aria-label="Cambia icona">
@@ -252,7 +263,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
           </div>
         </section>
 
-        <section class="section">
+        <section class="section scroll-target" ref={expiryRef}>
           <h2><Icon name="calendar" />Data di scadenza *</h2>
           <label class={"opened-row" + (isOpened(form) ? " on" : "")}>
             <span style={{ fontSize: 22 }}>📦</span>

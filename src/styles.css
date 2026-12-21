@@ -288,3 +288,6 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .similar-row .pill { background: var(--cc); color: var(--oc); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .same-code { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--green);
   background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+
+/* Scorrimento al campo da completare: lascia spazio alla barra in alto */
+.scroll-target { scroll-margin-top: calc(var(--safe-top) + 72px); }
