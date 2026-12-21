@@ -72,3 +72,6 @@ export function findIcon(emoji: string): FoodIcon {
 export function iconOf(p: { icon: string; name: string; description: string }): FoodIcon {
   return p.icon ? findIcon(p.icon) : suggestIcon(p.name, p.description);
 }
+
+/** Testo da usare dove si può mostrare solo un emoji (es. Calendario). */
+export const iconText = (i: FoodIcon) => (i.jarColor ? "🫙" : i.emoji);

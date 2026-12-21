@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseExpiry } from "../src/lib/dateParser";
 import { epochDayOf, epochDayOfMillis, todayEpochDay } from "../src/lib/dates";
-import { suggestIcon } from "../src/lib/foodIcons";
+import { iconText, suggestIcon } from "../src/lib/foodIcons";
 
 const today = epochDayOf(2026, 12, 20);
 const p = (s: string) => parseExpiry(s, today)?.best ?? null;
@@ -50,7 +50,7 @@ describe("icone (stessi casi dell'app Android)", () => {
     "Banane": "🍌", "Fragole": "🍓", "Passata di pomodoro": "🥫", "Pomodorini datterini": "🍅",
     "Spinaci surgelati": "🥬", "Insalata di riso": "🥗", "Zucchine": "🥒", "Ceci lessati": "🌱",
     "Pasta Spaghetti n.5": "🍝", "Tortellini prosciutto crudo": "🥟", "Riso Carnaroli": "🍚", "Pancarrè": "🍞",
-    "Fette biscottate": "🍞", "Biscotti frollini": "🍪", "Nutella": "🍫", "Gelato alla vaniglia": "🍨",
+    "Fette biscottate": "🍞", "Biscotti frollini": "🍪", "Nutella": "🫙:marrone", "Gelato alla vaniglia": "🍨",
     "Patatine classiche": "🍟", "Olio extravergine di oliva": "🍶", "Caffè macinato": "☕", "Acqua naturale": "💧",
     "Birra Moretti": "🍺", "Pizza margherita surgelata": "🍕", "Würstel di pollo": "🌭", "Minestrone surgelato": "🥬",
     "Crocchette per gatti": "🐾", "Prodotto misterioso": "🍽️",
@@ -159,4 +159,21 @@ describe("scadenza a confezione aperta", () => {
     const b = { ...base, id: "b", barcode: "1", expiryEpochDay: 1500 };
     expect(findSimilar([b, a], "", "1", null).map((m) => m.product.id)).toEqual(["a", "b"]);
   });
+});
+
+describe("vasetti di vetro", () => {
+  it("suggerimenti come nell'app Android", () => {
+    const cases: Record<string, string> = {
+      "Sugo al basilico": "🫙:rosso", "Ragù alla bolognese": "🫙:rosso", "Pesto rosso": "🫙:rosso",
+      "Marmellata di fragole": "🫙:rosso", "Confettura extra di albicocche": "🫙:arancione",
+      "Marmellata di arance amare": "🫙:arancione", "Miele millefiori": "🫙:giallo",
+      "Confettura di mirtilli": "🫙:viola", "Nutella": "🫙:marrone", "Crema di nocciole": "🫙:marrone",
+      "Burro di arachidi": "🫙:marrone", "Pesto alla genovese": "🫙:verde", "Olive verdi": "🫙:verde",
+      "Capperi sotto sale": "🫙:verde", "Maionese": "🫙:bianco",
+      "Miele": "🍯", "Marmellata": "🍯", "Passata di pomodoro": "🥫", "Pelati": "🥫",
+      "Olio extravergine di oliva": "🍶", "Cioccolato fondente": "🍫", "Fragole": "🍓",
+    };
+    expect(Object.entries(cases).filter(([n, e]) => suggestIcon(n).emoji !== e).map(([n]) => n)).toEqual([]);
+  });
+  it("testo per il Calendario", () => expect(iconText(suggestIcon("Pesto"))).toBe("🫙"));
 });

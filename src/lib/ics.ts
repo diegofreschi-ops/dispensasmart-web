@@ -1,5 +1,5 @@
 import { toUtcDate } from "./dates";
-import { iconOf } from "./foodIcons";
+import { iconOf, iconText } from "./foodIcons";
 import { effectiveExpiry, type Product } from "./model";
 
 /**
@@ -18,7 +18,7 @@ export function buildIcs(products: Product[], lead: number): string {
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${d8(effectiveExpiry(p))}`,
     `DTEND;VALUE=DATE:${d8(effectiveExpiry(p) + 1)}`,
-    `SUMMARY:${esc(`${iconOf(p).emoji} Scade: ${p.name}`)}`,
+    `SUMMARY:${esc(`${iconText(iconOf(p))} Scade: ${p.name}`)}`,
     `DESCRIPTION:${esc([p.brand, p.packageSize, p.quantity > 1 ? `× ${p.quantity}` : ""].filter(Boolean).join(" · ") || "Dispensa Smart")}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(`${p.name} sta per scadere`)}`, `TRIGGER:${trigger}`, "END:VALARM",
     "END:VEVENT",

@@ -22,8 +22,24 @@ export function FoodIconTile({ icon, size = 60 }: { icon: FoodIcon; size?: numbe
   const tint = CATEGORIES.find((c) => c.key === icon.category)?.tint ?? "#ECEFF1";
   return (
     <div class="food-icon" style={{ width: size, height: size, borderRadius: size * 0.28, background: dark ? "var(--surface-var)" : tint, fontSize: size * 0.5 }}>
-      {icon.emoji}
+      {icon.jarColor ? <JarGlyph color={icon.jarColor} size={size} /> : icon.emoji}
     </div>
+  );
+}
+
+/** Vasetto di vetro con tappo dorato, contenuto colorato ed etichetta (come nell'app Android). */
+export function JarGlyph({ color, size }: { color: string; size: number }) {
+  return (
+    <svg width={size * 0.58} height={size * 0.7} viewBox="0 0 58 70" aria-hidden="true" style={{ display: "block" }}>
+      <rect x="8" y="17" width="42" height="52" rx="9" fill="#fff" fill-opacity="0.75" />
+      <rect x="11" y="27.4" width="36" height="38.6" rx="7" fill={color} />
+      <rect x="11" y="40.4" width="36" height="13.5" rx="1.7" fill="#FFFBF0" />
+      <line x1="18.6" y1="47.2" x2="39.4" y2="47.2" stroke={color} stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" />
+      <line x1="13.8" y1="24" x2="13.8" y2="32.4" stroke="#fff" stroke-opacity="0.7" stroke-width="2.9" stroke-linecap="round" />
+      <rect x="8" y="17" width="42" height="52" rx="9" fill="none" stroke="#90A4AE" stroke-width="2.6" />
+      <rect x="10.4" y="1.4" width="37.2" height="14" rx="3.5" fill="#C79A2E" />
+      {[19.7, 29, 38.3].map((x) => <line x1={x} y1="3.5" x2={x} y2="13.3" stroke="#9C7621" stroke-width="1.7" />)}
+    </svg>
   );
 }
 

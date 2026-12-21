@@ -47,7 +47,8 @@ export const CATEGORIES: { key: FoodCategoryKey; label: string; tint: string }[]
     "tint": "#ECEFF1"
   }
 ];
-export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[] }
+/** Per i vasetti di vetro emoji è una chiave ("🫙:rosso") e jarColor il colore del contenuto. */
+export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string }
 export const DEFAULT_ICON: FoodIcon = { emoji: "🍽️", label: "Generico", category: "PRONTI", keywords: [] };
 export const ICONS: FoodIcon[] = [
   {"emoji": "🥛", "label": "Latte e panna", "category": "LATTICINI", "keywords": ["latte", "panna", "besciamella", "milk", "bevanda vegetale", "bevanda di soia", "bevanda di avena", "drink avena"]},
@@ -101,7 +102,7 @@ export const ICONS: FoodIcon[] = [
   {"emoji": "🍕", "label": "Pizza", "category": "PANE_PASTA", "keywords": ["pizz", "calzone"]},
   {"emoji": "🥨", "label": "Cracker e salatini", "category": "PANE_PASTA", "keywords": ["cracker", "taralli", "salatin", "gallette", "schiacciatine", "bretzel", "pretzel"]},
   {"emoji": "🍪", "label": "Biscotti", "category": "DOLCI_SNACK", "keywords": ["biscott", "frollin", "cookie", "wafer", "savoiardi", "amaretti", "pavesini"]},
-  {"emoji": "🍫", "label": "Cioccolato", "category": "DOLCI_SNACK", "keywords": ["cioccolat", "nutella", "crema spalmabile", "cacao", "chocolate", "kinder", "pralin", "ovetto"]},
+  {"emoji": "🍫", "label": "Cioccolato", "category": "DOLCI_SNACK", "keywords": ["cioccolat", "cacao", "chocolate", "kinder", "pralin", "ovetto"]},
   {"emoji": "🍰", "label": "Torte e merendine", "category": "DOLCI_SNACK", "keywords": ["torta", "merendin", "plumcake", "pandoro", "panettone", "colomba", "crostat", "tiramisu", "dolce", "dolci", "muffin", "pan di spagna", "strudel", "cake", "babà", "cannoli"]},
   {"emoji": "🍨", "label": "Gelato", "category": "DOLCI_SNACK", "keywords": ["gelat", "ghiacciol", "sorbetto", "semifreddo", "cono", "ice cream"]},
   {"emoji": "🍯", "label": "Miele e marmellata", "category": "DOLCI_SNACK", "keywords": ["miele", "marmellat", "confettur", "composta", "sciroppo d'acero"]},
@@ -109,8 +110,15 @@ export const ICONS: FoodIcon[] = [
   {"emoji": "🍿", "label": "Popcorn", "category": "DOLCI_SNACK", "keywords": ["popcorn", "pop corn"]},
   {"emoji": "🥜", "label": "Frutta secca", "category": "DOLCI_SNACK", "keywords": ["frutta secca", "arachid", "noci", "mandorl", "noccio", "pistacchi", "anacardi", "pinoli", "semi di", "datteri", "nuts"]},
   {"emoji": "🍟", "label": "Patatine", "category": "DOLCI_SNACK", "keywords": ["patatine", "chips", "pringles", "snack salat", "tortilla chips", "nachos"]},
-  {"emoji": "🥫", "label": "Scatolame e conserve", "category": "DISPENSA", "keywords": ["passata", "pelati", "polpa di pomodoro", "sugo", "ragu", "pesto", "conserv", "in scatola", "sottolio", "sott'olio", "sottaceti", "concentrato", "olive", "capperi", "carciofini", "giardiniera", "lattina", "zuppa pronta"]},
-  {"emoji": "🍶", "label": "Olio, aceto e salse", "category": "DISPENSA", "keywords": ["olio", "aceto", "maionese", "ketchup", "senape", "salsa", "salse", "dressing", "soia sauce", "salsa di soia", "glassa"]},
+  {"emoji": "🥫", "label": "Scatolame e conserve", "category": "DISPENSA", "keywords": ["passata", "pelati", "polpa di pomodoro", "conserv", "in scatola", "concentrato", "lattina", "zuppa pronta"]},
+  {"emoji": "🫙:rosso", "label": "Vasetto rosso", "category": "DISPENSA", "keywords": ["sugo", "sughi", "ragu", "ragù", "pesto rosso", "salsa di pomodoro", "arrabbiata", "marmellata di fragol", "confettura di fragol", "confettura extra di fragol", "marmellata di cilieg", "confettura di cilieg", "confettura extra di cilieg", "marmellata di amarene", "confettura di amarene", "confettura extra di amarene", "marmellata di lampon", "confettura di lampon", "confettura extra di lampon", "peperoni sott", "pomodori secchi"], "jarColor": "#D32F2F"},
+  {"emoji": "🫙:arancione", "label": "Vasetto arancione", "category": "DISPENSA", "keywords": ["marmellata di arance", "marmellata d'arance", "confettura di arance", "confettura extra di arance", "marmellata di albicocch", "confettura di albicocch", "confettura extra di albicocch", "marmellata di pesch", "confettura di pesch", "confettura extra di pesch", "marmellata di mandarin", "confettura di mandarin", "confettura extra di mandarin", "salsa rosa", "crema di zucca", "crema di peperoni"], "jarColor": "#F57C00"},
+  {"emoji": "🫙:giallo", "label": "Vasetto giallo", "category": "DISPENSA", "keywords": ["miele millefior", "miele di acacia", "miele d'acacia", "miele di agrumi", "miele di arancio", "crema di limon", "lemon curd", "senape"], "jarColor": "#FFC107"},
+  {"emoji": "🫙:viola", "label": "Vasetto viola", "category": "DISPENSA", "keywords": ["marmellata di mirtill", "confettura di mirtill", "confettura extra di mirtill", "marmellata di frutti di bosco", "confettura di frutti di bosco", "confettura extra di frutti di bosco", "marmellata di prugn", "confettura di prugn", "confettura extra di prugn", "marmellata di more", "confettura di more", "confettura extra di more", "marmellata di fichi", "confettura di fichi", "confettura extra di fichi", "confettura di uva", "confettura extra di uva", "cipolle in agrodolce"], "jarColor": "#7B1FA2"},
+  {"emoji": "🫙:marrone", "label": "Vasetto marrone", "category": "DISPENSA", "keywords": ["nutella", "crema spalmabile", "crema di nocciol", "crema al cacao", "crema gianduia", "burro di arachid", "crema di arachid", "miele di castagn", "funghi sott", "patè di olive nere", "pate di olive nere"], "jarColor": "#6D4C41"},
+  {"emoji": "🫙:verde", "label": "Vasetto verde", "category": "DISPENSA", "keywords": ["pesto", "olive", "capperi", "carciofini", "sottaceti", "sottolio", "sott'olio", "giardiniera", "cetriolini", "crema di pistacchi", "pistacchio spalmabile", "patè di olive", "pate di olive", "friarielli sott"], "jarColor": "#689F38"},
+  {"emoji": "🫙:bianco", "label": "Vasetto bianco", "category": "DISPENSA", "keywords": ["maionese", "salsa tartara", "salsa yogurt", "tahina", "tahin", "rafano", "crema di formaggio", "crema al mascarpone", "crema di cocco"], "jarColor": "#EADBB8"},
+  {"emoji": "🍶", "label": "Olio, aceto e salse", "category": "DISPENSA", "keywords": ["olio", "aceto", "ketchup", "senape", "salsa", "salse", "dressing", "soia sauce", "salsa di soia", "glassa"]},
   {"emoji": "🧂", "label": "Sale, spezie e zucchero", "category": "DISPENSA", "keywords": ["sale", "spezi", "pepe", "zucchero", "dado", "brodo granulare", "origano", "rosmarino", "basilico", "curry", "paprika", "cannella", "noce moscata", "vanillin", "dolcificante", "bicarbonato"]},
   {"emoji": "☕", "label": "Caffè e tè", "category": "BEVANDE", "keywords": ["caffe", "caffè", "capsul", "cialde", "orzo", "the ", "tè", "te verde", "tisan", "camomill", "infuso", "ginseng", "coffee", "tea"]},
   {"emoji": "🧃", "label": "Succhi di frutta", "category": "BEVANDE", "keywords": ["succo", "succhi", "spremut", "nettare", "smoothie", "estathe", "the freddo", "tè freddo", "juice", "santal", "derby blue", "yoga ", "zuegg", "multivitamin", "frullato di frutta", "centrifugat"]},
