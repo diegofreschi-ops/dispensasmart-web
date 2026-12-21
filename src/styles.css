@@ -294,3 +294,8 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .segmented.err { border-color: var(--coral); }
 .segmented.err button { border-right-color: var(--coral); }
 .field-err { color: var(--coral); font-size: 12px; margin: 6px 0 0 12px; }
+.opened-result { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #EDE4FF; color: #5E35B1; }
+@media (prefers-color-scheme: dark) { .opened-result { background: #3A2F55; color: #CDB8FF; } }
+.date-label { font-size: 14px; font-weight: 700; margin: 0 0 6px 4px; color: var(--muted); }
+.date-label.purple { color: #7E57C2; }
+.opened-block { margin-top: 12px; }

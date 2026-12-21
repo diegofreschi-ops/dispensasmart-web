@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { epochDayOfMillis, formatShort, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
-import { isDeleted, LOCATIONS, locationOf, type Product } from "../lib/model";
+import { effectiveExpiry, isDeleted, LOCATIONS, locationOf, type Product } from "../lib/model";
 import { repo, useStore } from "../lib/store";
 import { back, Dialog, FoodIconTile, showSnack } from "./common";
 import { Icon } from "./Icon";
@@ -43,7 +43,7 @@ export function Trash() {
           <div class="muted" style={{ padding: "0 8px" }}>Puoi riportare un prodotto in dispensa oppure cancellarlo per sempre.</div>
           {list.map((p) => {
             const l = LOCATIONS[locationOf(p.location)];
-            const sub = [p.brand, `${l.emoji} ${l.label}`, `scad. ${formatShort(p.expiryEpochDay)}`].filter(Boolean).join(" · ");
+            const sub = [p.brand, `${l.emoji} ${l.label}`, `scad. ${formatShort(effectiveExpiry(p))}`].filter(Boolean).join(" · ");
             return (
               <div class="trash-card" key={p.id}>
                 <FoodIconTile icon={iconOf(p)} size={52} />

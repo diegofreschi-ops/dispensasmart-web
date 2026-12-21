@@ -2,7 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
-import { daysLeft, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
+import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
@@ -34,10 +34,10 @@ export function Home() {
     .filter((p) => !openedOnly || isOpened(p))
     .filter((p) => { const d = daysLeft(p, today); return status === "all" || (status === "expired" ? d < 0 : d >= 0 && d <= lead); })
     .sort(sort === "expiry"
-      ? (a, b) => a.expiryEpochDay - b.expiryEpochDay || collator.compare(a.name, b.name)
+      ? (a, b) => effectiveExpiry(a) - effectiveExpiry(b) || collator.compare(a.name, b.name)
       : sort === "added"
         ? (a, b) => b.addedAt - a.addedAt || collator.compare(a.name, b.name)
-        : (a, b) => collator.compare(a.name, b.name) || a.expiryEpochDay - b.expiryEpochDay);
+        : (a, b) => collator.compare(a.name, b.name) || effectiveExpiry(a) - effectiveExpiry(b));
 
   const groups: [string | null, Product[]][] = sort === "expiry"
     ? [
@@ -241,8 +241,8 @@ function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; t
           <div style={{ marginTop: 6 }}>
             <span class="pill">{l.emoji} {l.label}</span>{p.quantity > 1 && <span class="pill">× {p.quantity}</span>}
           </div>
-          <div class={"status-text ellipsis" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · {formatShort(p.expiryEpochDay)}</div>
-          {isOpened(p) && <div class="opened-tag">📦 Confezione aperta</div>}
+          <div class={"status-text ellipsis" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · {formatShort(effectiveExpiry(p))}</div>
+          {isOpened(p) && <div class="opened-tag">📦 Aperta · etichetta {formatShort(p.expiryEpochDay)}</div>}
         </div>
         <div class="badge">
           {days < 0 ? <><Icon name="warning" size={20} />scaduto</>

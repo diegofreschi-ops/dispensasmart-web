@@ -1,6 +1,6 @@
 import { toUtcDate } from "./dates";
 import { iconOf } from "./foodIcons";
-import type { Product } from "./model";
+import { effectiveExpiry, type Product } from "./model";
 
 /**
  * Su iPhone una web app non può programmare notifiche locali: in alternativa si esportano le scadenze
@@ -16,8 +16,8 @@ export function buildIcs(products: Product[], lead: number): string {
     "BEGIN:VEVENT",
     `UID:${p.id}@dispensasmart`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${d8(p.expiryEpochDay)}`,
-    `DTEND;VALUE=DATE:${d8(p.expiryEpochDay + 1)}`,
+    `DTSTART;VALUE=DATE:${d8(effectiveExpiry(p))}`,
+    `DTEND;VALUE=DATE:${d8(effectiveExpiry(p) + 1)}`,
     `SUMMARY:${esc(`${iconOf(p).emoji} Scade: ${p.name}`)}`,
     `DESCRIPTION:${esc([p.brand, p.packageSize, p.quantity > 1 ? `× ${p.quantity}` : ""].filter(Boolean).join(" · ") || "Dispensa Smart")}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(`${p.name} sta per scadere`)}`, `TRIGGER:${trigger}`, "END:VALARM",

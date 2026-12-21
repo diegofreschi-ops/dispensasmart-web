@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import * as cloud from "./cloud";
-import { type Product } from "./model";
+import { fromData, type Product } from "./model";
 
 export type SyncState = "local" | "synced" | "pending" | "offline" | { error: string };
 
@@ -15,7 +15,8 @@ const LS_PRODUCTS = "ds.products";
 const LS_PREFS = "ds.prefs";
 
 const loadPrefs = (): Prefs => ({ leadDays: 3, household: null, userName: "", ...JSON.parse(localStorage.getItem(LS_PREFS) ?? "{}") });
-const loadLocal = (): Product[] => JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]");
+// passa da fromData: i prodotti salvati da versioni precedenti ricevono i campi nuovi
+const loadLocal = (): Product[] => (JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]") as Product[]).map(({ id, ...d }) => fromData(id, d));
 const saveLocal = (list: Product[]) => localStorage.setItem(LS_PRODUCTS, JSON.stringify(list));
 
 let state: State = { products: null, sync: "local", prefs: loadPrefs(), members: [], account: undefined };

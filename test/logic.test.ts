@@ -124,7 +124,7 @@ describe("icone suggerite multiple", () => {
 });
 
 import { findSimilar } from "../src/lib/similar";
-import { emptyProduct } from "../src/lib/model";
+import { daysLeft, effectiveExpiry, emptyProduct, fromData } from "../src/lib/model";
 
 describe("prodotti simili", () => {
   const mk = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ ...emptyProduct(), id, name, ...extra });
@@ -146,4 +146,17 @@ describe("prodotti simili", () => {
     expect(findSimilar(all, "Latte intero", "", "4").map((m) => m.product.id)).toEqual(["5"]);
   });
   it("niente se vuoto", () => { expect(findSimilar(all, "  ", "", null)).toEqual([]); });
+});
+
+describe("scadenza a confezione aperta", () => {
+  const base = { ...emptyProduct(), name: "Latte", expiryEpochDay: 1010, openedExpiryEpochDay: 1003 };
+  it("chiusa: vale l'etichetta", () => { expect(effectiveExpiry(base)).toBe(1010); expect(daysLeft(base, 1000)).toBe(10); });
+  it("aperta: vale la scadenza a confezione aperta", () => { const p = { ...base, openedAt: 1 }; expect(effectiveExpiry(p)).toBe(1003); expect(daysLeft(p, 1000)).toBe(3); });
+  it("mai oltre l'etichetta", () => expect(effectiveExpiry({ ...base, openedAt: 1, openedExpiryEpochDay: 1020 })).toBe(1010));
+  it("dati vecchi senza campo: parte dall'etichetta", () => expect(fromData("x", { name: "a", expiryEpochDay: 500, openedAt: 3 }).openedExpiryEpochDay).toBe(500));
+  it("ordinamento dei simili per scadenza effettiva", () => {
+    const a = { ...base, id: "a", barcode: "1", expiryEpochDay: 2000, openedExpiryEpochDay: 1001, openedAt: 1 };
+    const b = { ...base, id: "b", barcode: "1", expiryEpochDay: 1500 };
+    expect(findSimilar([b, a], "", "1", null).map((m) => m.product.id)).toEqual(["a", "b"]);
+  });
 });
