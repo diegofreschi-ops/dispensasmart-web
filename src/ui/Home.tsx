@@ -5,7 +5,7 @@ import { openIcs } from "../lib/ics";
 import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
-import { Dialog, FoodIconTile, go, Sheet, showSnack } from "./common";
+import { Dialog, go, ProductAvatar, Sheet, showSnack } from "./common";
 import { Icon, type IconName } from "./Icon";
 
 type Sort = "expiry" | "name" | "added";
@@ -130,7 +130,7 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} onDelete={() => remove(p)} />)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} onDelete={() => remove(p)} />)}
           </>
         ))}
         {trashCount > 0 && (
@@ -164,7 +164,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -206,7 +206,7 @@ function SyncChip({ sync }: { sync: SyncState }) {
   return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
 }
 
-function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; today: number; onDelete: () => void }) {
+function ProductCard({ p, lead, today, photo, onDelete }: { p: Product; lead: number; today: number; photo: boolean; onDelete: () => void }) {
   const days = daysLeft(p, today);
   const st = statusOf(days, lead);
   const l = LOCATIONS[locationOf(p.location)];
@@ -234,7 +234,7 @@ function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; t
       <div class="card-bg"><Icon name="delete" /></div>
       <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } go("#/edit/" + p.id); }}>
-        <FoodIconTile icon={iconOf(p)} />
+        <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} />
         <div class="grow">
           <div class="name ellipsis">{p.name}</div>
           {sub && <div class="small muted ellipsis">{sub}</div>}
@@ -254,11 +254,20 @@ function ProductCard({ p, lead, today, onDelete }: { p: Product; lead: number; t
   );
 }
 
-function Settings({ lead, products, onClose }: { lead: number; products: Product[]; onClose: () => void }) {
+function Settings({ lead, photos, products, onClose }: { lead: number; photos: boolean; products: Product[]; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet onClose={onClose}>
-      <h2>Avvisi di scadenza</h2>
+      <h2>Impostazioni</h2>
+      <div class="bold small">Icona elenco</div>
+      <div class="segmented" style={{ marginTop: 8 }}>
+        <button class={!photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: false })}>🍎 Icona</button>
+        <button class={photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: true })}>📷 Foto</button>
+      </div>
+      <div class="small muted" style={{ margin: "8px 0 0 4px" }}>
+        {photos ? "Nell'elenco la foto scaricata da internet; se non c'è, l'icona del prodotto." : "Nell'elenco l'icona del tipo di prodotto."}
+      </div>
+      <h3 class="settings-h"><Icon name="bell" size={20} />Avvisi di scadenza</h3>
       <div class="bold small">Considera "in scadenza" i prodotti che scadono entro:</div>
       <div class="row" style={{ marginTop: 10, gap: 8 }}>
         {[1, 2, 3, 5, 7].map((d) => <button class={"chip" + (lead === d ? " on" : "")} onClick={() => setPrefs({ leadDays: d })}>{d}</button>)}

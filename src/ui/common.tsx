@@ -2,6 +2,21 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { CATEGORIES, ICONS, type FoodIcon } from "../lib/foodIcons";
 
+/** Immagine in elenco: la foto del prodotto se richiesta e disponibile, altrimenti l'icona. */
+export function ProductAvatar({ icon, imageUrl, photo, size = 60 }: { icon: FoodIcon; imageUrl: string; photo: boolean; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setFailed(false); setReady(false); }, [imageUrl]);
+  if (!photo || !imageUrl || failed) return <FoodIconTile icon={icon} size={size} />;
+  return (
+    <div class="photo-tile" style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+      {!ready && <FoodIconTile icon={icon} size={size} />}
+      <img src={imageUrl} alt="" loading="lazy" style={{ opacity: ready ? 1 : 0 }}
+        onLoad={() => setReady(true)} onError={() => setFailed(true)} />
+    </div>
+  );
+}
+
 export function FoodIconTile({ icon, size = 60 }: { icon: FoodIcon; size?: number }) {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   const tint = CATEGORIES.find((c) => c.key === icon.category)?.tint ?? "#ECEFF1";

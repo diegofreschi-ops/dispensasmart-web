@@ -301,3 +301,7 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .opened-block { margin-top: 12px; }
 .scan-date { flex: none; width: 60px; height: 60px; padding: 0; border-radius: 16px; }
 .expiry-box.locked { cursor: default; }
+.photo-tile { flex: none; position: relative; overflow: hidden; background: #fff; border: 1px solid var(--outline); display: grid; place-items: center; }
+.photo-tile > .food-icon { position: absolute; inset: -1px; }
+.photo-tile img { position: relative; width: 100%; height: 100%; object-fit: contain; padding: 4px; box-sizing: border-box; }
+.settings-h { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 17px; border-top: 1px solid var(--outline); padding-top: 16px; }
