@@ -366,12 +366,12 @@ function SimilarSection({ items, lead, editing, onOpen }: { items: SimilarMatch[
     <section class="section similar">
       <h2><Icon name="copy" />Prodotti simili{items.length ? ` (${items.length})` : ""}</h2>
       {items.length === 0 ? (
-        <div class="muted">Nessun altro prodotto in dispensa con lo stesso codice o un nome simile.</div>
+        <div class="muted">Nessun altro prodotto in dispensa con lo stesso codice a barre o, senza codice, con lo stesso nome.</div>
       ) : (
         <>
-          <div class="small muted">{editing ? "Con lo stesso codice a barre o parole del nome in comune. Tocca per aprirli."
-            : "Hai già in dispensa questi prodotti. Tocca per aprirli."}</div>
-          {items.map(({ product: p, sameBarcode }) => {
+          <div class="small muted">{(items[0].sameBarcode ? "Con lo stesso codice a barre." : "Con lo stesso nome.")
+            + (editing ? " Tocca per aprirli." : " Li hai già in dispensa: tocca per aprirli.")}</div>
+          {items.map(({ product: p }) => {
             const d = p.expiryEpochDay - todayEpochDay();
             const loc = LOCATIONS[locationOf(p.location)];
             return (
@@ -380,7 +380,6 @@ function SimilarSection({ items, lead, editing, onOpen }: { items: SimilarMatch[
                 <div class="grow" style={{ minWidth: 0 }}>
                   <div class="bold ellipsis">{p.name}</div>
                   <div class="small muted ellipsis">{[p.brand, `${loc.emoji} ${loc.label}`, p.quantity > 1 ? `×${p.quantity}` : ""].filter(Boolean).join(" · ")}</div>
-                  {sameBarcode && <span class="same-code">Stesso codice a barre</span>}
                 </div>
                 <div class="days">
                   <span class="pill">{shortDays(d)}</span>
