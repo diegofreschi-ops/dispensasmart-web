@@ -145,6 +145,8 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     setExpirySet(true);
   }
   const opened = isOpened(form);
+  // a confezione aperta la data di etichetta resta visibile ma non si modifica (finché manca si può inserire)
+  const labelLocked = opened && expirySet;
   const noOpenedExpiry = opened && !openedSet;
 
   function save(after: () => void = back) {
@@ -302,29 +304,39 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
         <section class="section scroll-target" ref={expiryRef}>
           <h2><Icon name="calendar" />Data di scadenza *</h2>
           <div class="date-label">Scadenza di etichetta</div>
-          <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""}`}>
-            <div class="circle"><Icon name="calendar" /></div>
-            <div class="grow">
-              {expirySet ? (
-                <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.expiryEpochDay)}</div>
-                  <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(days!)}</div></>
-              ) : (
-                <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
-                  <div class="small muted">Tocca per aprire il calendario</div></>
-              )}
-            </div>
-            <input type="date" aria-label="Scadenza di etichetta" value={expirySet ? toIso(form.expiryEpochDay) : ""}
-              onChange={(e) => { const v = e.currentTarget.value; if (v) setLabelExpiry(fromIso(v)); }} />
-          </label>
-          <button class="btn tonal" style={{ marginTop: 10, height: 48 }} onClick={() => setOverlay("date")}>
-            <Icon name="docScan" size={20} />Leggi la data dalla confezione
-          </button>
-          <div class="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-            {([["+3 giorni", (t: number) => addDays(t, 3)], ["+1 settimana", (t: number) => addDays(t, 7)], ["+2 settimane", (t: number) => addDays(t, 14)],
-              ["+1 mese", (t: number) => addMonths(t, 1)], ["+3 mesi", (t: number) => addMonths(t, 3)], ["+1 anno", (t: number) => addMonths(t, 12)]] as const).map(([l, f]) => (
-              <button class="chip" onClick={() => setLabelExpiry(f(todayEpochDay()))}>{l}</button>
-            ))}
+          <div class="row" style={{ gap: 10 }}>
+            <label class={`expiry-box grow ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""} ${labelLocked ? "locked" : ""}`}>
+              <div class="circle"><Icon name="calendar" /></div>
+              <div class="grow">
+                {expirySet ? (
+                  <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.expiryEpochDay)}</div>
+                    <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(days!)}</div></>
+                ) : (
+                  <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
+                    <div class="small muted">Tocca per aprire il calendario</div></>
+                )}
+              </div>
+              {labelLocked
+                ? <span style={{ fontSize: 20 }} aria-label="Non modificabile">🔒</span>
+                : <input type="date" aria-label="Scadenza di etichetta" value={expirySet ? toIso(form.expiryEpochDay) : ""}
+                    onChange={(e) => { const v = e.currentTarget.value; if (v) setLabelExpiry(fromIso(v)); }} />}
+            </label>
+            {!labelLocked && (
+              <button class="btn tonal scan-date" onClick={() => setOverlay("date")} aria-label="Leggi la data dalla confezione" title="Leggi la data dalla confezione">
+                <Icon name="docScan" size={26} />
+              </button>
+            )}
           </div>
+          {labelLocked ? (
+            <div class="small muted" style={{ margin: "6px 0 0 4px" }}>Con la confezione aperta la data di etichetta non si modifica</div>
+          ) : (
+            <div class="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+              {([["+3 giorni", (t: number) => addDays(t, 3)], ["+1 settimana", (t: number) => addDays(t, 7)], ["+2 settimane", (t: number) => addDays(t, 14)],
+                ["+1 mese", (t: number) => addMonths(t, 1)], ["+3 mesi", (t: number) => addMonths(t, 3)], ["+1 anno", (t: number) => addMonths(t, 12)]] as const).map(([l, f]) => (
+                <button class="chip" onClick={() => setLabelExpiry(f(todayEpochDay()))}>{l}</button>
+              ))}
+            </div>
+          )}
           <label class={"opened-row" + (opened ? " on" : "")} style={{ marginTop: 14 }}>
             <span style={{ fontSize: 22 }}>📦</span>
             <div class="grow">
