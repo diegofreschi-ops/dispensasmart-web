@@ -286,14 +286,14 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
                 } else update({ openedAt: 0 });
               }} />
           </label>
-          <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet && form.location ? "err" : ""}`}>
+          <label class={`expiry-box ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""}`}>
             <div class="circle"><Icon name="calendar" /></div>
             <div class="grow">
               {expirySet ? (
                 <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.expiryEpochDay)}</div>
                   <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(days!)}</div></>
               ) : (
-                <><div class="bold" style={errors && form.location ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
+                <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
                   <div class="small muted">Tocca per aprire il calendario</div></>
               )}
             </div>
