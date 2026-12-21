@@ -75,9 +75,26 @@ export function SnackHost() {
 }
 
 // ---- Router minimale basato sull'hash
+let leaveGuard: (() => boolean) | null = null;
+/**
+ * Impedisce di lasciare la pagina con il tasto/gesto "indietro" del browser:
+ * se la funzione restituisce true la navigazione viene annullata (la pagina mostra la sua conferma).
+ */
+export function setLeaveGuard(g: (() => boolean) | null) { leaveGuard = g; }
+
 export function useRoute() {
   const [hash, setHash] = useState(location.hash || "#/");
-  useEffect(() => { const h = () => setHash(location.hash || "#/"); addEventListener("hashchange", h); return () => removeEventListener("hashchange", h); }, []);
+  useEffect(() => {
+    let current = location.hash || "#/";
+    const h = () => {
+      const next = location.hash || "#/";
+      if (next !== current && leaveGuard?.()) { history.pushState(null, "", current); return; }
+      current = next;
+      setHash(next);
+    };
+    addEventListener("hashchange", h);
+    return () => removeEventListener("hashchange", h);
+  }, []);
   return hash;
 }
 export const go = (to: string) => { location.hash = to; };

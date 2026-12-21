@@ -6,7 +6,8 @@ import { emptyProduct, isOpened, LOCATIONS, locationOf, type LocationKey, type P
 import { lookup, webSearchUrl, type ProductInfo } from "../lib/off";
 import { getState, repo, useStore } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
-import { back, Dialog, FoodIconTile, IconPicker } from "./common";
+import { back, Dialog, FoodIconTile, go, IconPicker, setLeaveGuard } from "./common";
+import { findSimilar, type SimilarMatch } from "../lib/similar";
 import { OpenedProposal } from "./OpenedProposal";
 import { DateScanner } from "./DateScanner";
 import { Icon } from "./Icon";
@@ -32,6 +33,11 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
   const [overlay, setOverlay] = useState<"barcode" | "date" | "icon" | "delete" | "opened" | null>(null);
   const [showIngr, setShowIngr] = useState(false);
   const lookupSeq = useRef(0);
+  /** Il modulo com'era all'apertura, per capire se ci sono modifiche non salvate. */
+  const [initialKey, setInitialKey] = useState<string | null>(() => (editing ? null : formKey(emptyProduct(), false)));
+  /** Azione in attesa di conferma (uscire o aprire un altro prodotto). */
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const leaving = useRef(false);
   const lead = prefs.leadDays;
   const update = (patch: Partial<Product>) => setForm((f) => ({ ...f, ...patch }));
   const suggested: FoodIcon = suggestIcon(form.name, form.description);
@@ -46,6 +52,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     setIconManual(!!p.icon && p.icon !== auto); // icona salvata diversa da quella suggerita = scelta a mano
     setExpirySet(true);
     if (p.description || p.imageUrl) setLk({ kind: "found", info: toInfo(p), fromHistory: true });
+    setInitialKey(formKey({ ...p, icon: p.icon || auto }, true));
     setLoaded(true);
   }, [products]);
 
@@ -88,7 +95,30 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     });
   }
 
-  function save() {
+  const dirty = initialKey !== null && formKey(form, expirySet) !== initialKey;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  // Gesto/tasto "indietro" del browser e chiusura della pagina con modifiche non salvate
+  useEffect(() => {
+    setLeaveGuard(() => {
+      if (leaving.current || !dirtyRef.current) return false;
+      setPending(() => back);
+      return true;
+    });
+    const unload = (e: BeforeUnloadEvent) => { if (dirtyRef.current && !leaving.current) e.preventDefault(); };
+    addEventListener("beforeunload", unload);
+    return () => { setLeaveGuard(null); removeEventListener("beforeunload", unload); };
+  }, []);
+
+  /** Esce subito se non ci sono modifiche, altrimenti chiede conferma. */
+  const leave = (action: () => void) => {
+    if (dirty) setPending(() => action);
+    else { leaving.current = true; action(); }
+  };
+  const exitNow = (action: () => void) => { leaving.current = true; action(); };
+
+  function save(after: () => void = back) {
     if (!form.name.trim() || !expirySet) { setErrors(true); return; }
     const p: Product = {
       ...form, name: form.name.trim(), brand: form.brand.trim(), barcode: form.barcode.trim(),
@@ -96,20 +126,21 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
       icon: iconManual ? form.icon : suggestIcon(form.name, form.description).emoji,
     };
     repo.upsert(p);
-    back();
+    exitNow(after);
   }
 
   const days = expirySet ? form.expiryEpochDay - todayEpochDay() : null;
   const st = days !== null ? statusOf(days, lead) : null;
   const shown = form.icon ? findIcon(form.icon) : suggested;
   const lastEdit = editing && form.updatedBy ? form : null;
+  const similar = findSimilar(products ?? [], form.name, form.barcode, editing ? id! : null);
 
   if (!loaded) return <div class="empty muted"><div class="spinner" style={{ margin: "0 auto" }} /></div>;
 
   return (
     <>
       <div class="topbar">
-        <button class="icon-btn" onClick={back} aria-label="Indietro"><Icon name="back" /></button>
+        <button class="icon-btn" onClick={() => leave(back)} aria-label="Indietro"><Icon name="back" /></button>
         <h1>{editing ? "Modifica prodotto" : "Nuovo prodotto"}</h1>
         {editing && <button class="icon-btn" style={{ color: "var(--coral)" }} onClick={() => setOverlay("delete")} aria-label="Elimina"><Icon name="delete" /></button>}
       </div>
@@ -267,10 +298,13 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
             </button>
           )}
         </section>
+
+        <SimilarSection items={similar} lead={lead} editing={editing}
+          onOpen={(pid) => leave(() => go(`#/edit/${encodeURIComponent(pid)}`))} />
       </div>
 
       <div class="bottom-bar"><div>
-        <button class="btn" onClick={save}><Icon name="save" />{editing ? "Salva modifiche" : "Salva prodotto"}</button>
+        <button class="btn" onClick={() => save()}><Icon name="save" />{editing ? "Salva modifiche" : "Salva prodotto"}</button>
       </div></div>
 
       {overlay === "barcode" && (
@@ -294,11 +328,70 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
           <div class="muted">"{form.name}" verrà spostato negli eliminati: potrai ripristinarlo o cancellarlo definitivamente da lì.</div>
           <div class="actions">
             <button class="text-btn" onClick={() => setOverlay(null)}>Annulla</button>
-            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { const orig = repo.get(form.id); if (orig) repo.trash(orig); back(); }}>Elimina</button>
+            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { const orig = repo.get(form.id); if (orig) repo.trash(orig); exitNow(back); }}>Elimina</button>
+          </div>
+        </Dialog>
+      )}
+      {pending && (
+        <Dialog onClose={() => setPending(null)}>
+          <h2>{editing ? "Salvare le modifiche?" : "Salvare il prodotto?"}</h2>
+          <div class="muted">{editing
+            ? `Hai modificato "${form.name.trim() || "questo prodotto"}". Se esci senza salvare, le modifiche andranno perse.`
+            : "Il nuovo prodotto non è ancora stato salvato. Se esci senza salvare, i dati inseriti andranno persi."}</div>
+          <div class="actions">
+            <button class="text-btn" onClick={() => setPending(null)}>Annulla</button>
+            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { const a = pending; setPending(null); exitNow(a); }}>Non salvare</button>
+            <button class="text-btn" style={{ fontWeight: 800 }} onClick={() => { const a = pending; setPending(null); save(a); }}>Salva</button>
           </div>
         </Dialog>
       )}
     </>
+  );
+}
+
+/** Campi che contano per le "modifiche non salvate". */
+function formKey(p: Product, expirySet: boolean) {
+  return JSON.stringify([
+    p.name.trim(), p.brand.trim(), p.barcode.trim(), p.description.trim(), p.ingredients.trim(), p.nutriscore,
+    p.packageSize.trim(), p.imageUrl, p.quantity, p.location, expirySet ? p.expiryEpochDay : null, p.icon, p.openedAt,
+  ]);
+}
+
+/** Etichetta corta dei giorni residui per le righe compatte. */
+const shortDays = (d: number) => (d < 0 ? "Scaduto" : d === 0 ? "Oggi" : d === 1 ? "Domani" : `${d} giorni`);
+
+function SimilarSection({ items, lead, editing, onOpen }: { items: SimilarMatch[]; lead: number; editing: boolean; onOpen: (id: string) => void }) {
+  if (!editing && items.length === 0) return null;
+  return (
+    <section class="section similar">
+      <h2><Icon name="copy" />Prodotti simili{items.length ? ` (${items.length})` : ""}</h2>
+      {items.length === 0 ? (
+        <div class="muted">Nessun altro prodotto in dispensa con lo stesso codice o un nome simile.</div>
+      ) : (
+        <>
+          <div class="small muted">{editing ? "Con lo stesso codice a barre o parole del nome in comune. Tocca per aprirli."
+            : "Hai già in dispensa questi prodotti. Tocca per aprirli."}</div>
+          {items.map(({ product: p, sameBarcode }) => {
+            const d = p.expiryEpochDay - todayEpochDay();
+            const loc = LOCATIONS[locationOf(p.location)];
+            return (
+              <button class={`similar-row st-${statusOf(d, lead)}`} onClick={() => onOpen(p.id)}>
+                <FoodIconTile icon={p.icon ? findIcon(p.icon) : suggestIcon(p.name, p.description)} size={44} />
+                <div class="grow" style={{ minWidth: 0 }}>
+                  <div class="bold ellipsis">{p.name}</div>
+                  <div class="small muted ellipsis">{[p.brand, `${loc.emoji} ${loc.label}`, p.quantity > 1 ? `×${p.quantity}` : ""].filter(Boolean).join(" · ")}</div>
+                  {sameBarcode && <span class="same-code">Stesso codice a barre</span>}
+                </div>
+                <div class="days">
+                  <span class="pill">{shortDays(d)}</span>
+                  <span class="tiny muted">{formatShort(p.expiryEpochDay)}</span>
+                </div>
+              </button>
+            );
+          })}
+        </>
+      )}
+    </section>
   );
 }
 

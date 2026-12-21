@@ -277,3 +277,14 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .member > span { display: flex; flex-direction: column; line-height: 1.2; }
 .member small { font-weight: 400; font-size: 11px; color: var(--muted); }
 .spinner.dark { display: inline-block; color: var(--green); }
+
+/* Prodotti simili */
+.similar { display: flex; flex-direction: column; gap: 8px; }
+.similar h2 { margin-bottom: 0; }
+.similar-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px; border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-var) 60%, transparent); color: inherit; }
+.similar-row:active { filter: brightness(.96); }
+.similar-row .days { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.similar-row .pill { background: var(--cc); color: var(--oc); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.same-code { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }

@@ -122,3 +122,35 @@ describe("icone suggerite multiple", () => {
     expect(iconSuggestions("Prodotto misterioso")).toEqual([]);
   });
 });
+
+import { findSimilar, similarWords } from "../src/lib/similar";
+import { emptyProduct } from "../src/lib/model";
+
+describe("prodotti simili", () => {
+  const mk = (id: string, name: string, extra: Record<string, unknown> = {}) => ({ ...emptyProduct(), id, name, ...extra });
+  const all = [
+    mk("1", "Spaghetti n.5", { barcode: "8076800195057", expiryEpochDay: 20 }),
+    mk("2", "Pasta Barilla", { barcode: "8076800195057", expiryEpochDay: 10 }),
+    mk("3", "Spaghetto quadrato", { expiryEpochDay: 5 }),
+    mk("4", "Latte intero", { expiryEpochDay: 1 }),
+    mk("5", "Spaghetti integrali", { expiryEpochDay: 3, deletedAt: 1 }),
+    mk("6", "Mozzarella di bufala", { expiryEpochDay: 2 }),
+  ];
+  it("prima lo stesso codice, poi le parole in comune", () => {
+    const r = findSimilar(all, "Spaghetti n.5", "8076800195057", "1");
+    expect(r.map((m) => m.product.id)).toEqual(["2", "3"]);
+    expect(r[0].sameBarcode).toBe(true);
+  });
+  it("esclude sé stesso e gli eliminati", () => {
+    expect(findSimilar(all, "Spaghetti", "", "1").map((m) => m.product.id)).toEqual(["3"]);
+  });
+  it("accenti, plurali e parole vuote", () => {
+    expect([...similarWords("Mozzarelle di Bufàla 125 g")]).toEqual(["mozzarell", "bufal"]);
+    expect(findSimilar(all, "mozzarelle", "", null).map((m) => m.product.id)).toEqual(["6"]);
+    expect(findSimilar(all, "di la con", "", null)).toEqual([]);
+  });
+  it("più parole in comune vengono prima", () => {
+    const list = [mk("a", "Latte di mandorla", { expiryEpochDay: 1 }), mk("b", "Latte intero fresco", { expiryEpochDay: 9 })];
+    expect(findSimilar(list, "Latte intero", "", null).map((m) => m.product.id)).toEqual(["b", "a"]);
+  });
+});
