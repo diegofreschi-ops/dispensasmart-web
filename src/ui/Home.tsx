@@ -130,7 +130,7 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} onDelete={() => remove(p)} />)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} onDelete={() => remove(p)} />)}
           </>
         ))}
         {trashCount > 0 && (
@@ -164,7 +164,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -206,7 +206,7 @@ function SyncChip({ sync }: { sync: SyncState }) {
   return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
 }
 
-function ProductCard({ p, lead, today, photo, onDelete }: { p: Product; lead: number; today: number; photo: boolean; onDelete: () => void }) {
+function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; onDelete: () => void }) {
   const days = daysLeft(p, today);
   const st = statusOf(days, lead);
   const l = LOCATIONS[locationOf(p.location)];
@@ -230,11 +230,27 @@ function ProductCard({ p, lead, today, photo, onDelete }: { p: Product; lead: nu
     else { card.style.transform = ""; setTimeout(() => card.parentElement?.classList.remove("swiping"), 220); }
   };
   return (
-    <div class="card-wrap">
+    <div class={"card-wrap" + (compact ? " compact" : "")}>
       <div class="card-bg"><Icon name="delete" /></div>
       <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } go("#/edit/" + p.id); }}>
-        <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} />
+        <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} size={compact ? 40 : 60} />
+        {compact ? (
+          // Stile compatto: una riga per prodotto
+          <>
+            <div class="grow" style={{ minWidth: 0 }}>
+              <div class="name ellipsis">{p.name}</div>
+              <div class="tiny muted ellipsis">
+                {isOpened(p) && <><span class="opened-inline">📦 Aperta</span> · </>}
+                {[`${l.emoji} ${l.label}`, p.quantity > 1 ? `×${p.quantity}` : "", p.brand].filter(Boolean).join(" · ")}
+              </div>
+            </div>
+            <div class="compact-days">
+              <span class="pill-st">{compactDays(days)}</span>
+              <span class="tiny muted">{formatShort(effectiveExpiry(p))}</span>
+            </div>
+          </>
+        ) : (<>
         <div class="grow">
           <div class="name ellipsis">{p.name}</div>
           {sub && <div class="small muted ellipsis">{sub}</div>}
@@ -249,16 +265,29 @@ function ProductCard({ p, lead, today, photo, onDelete }: { p: Product; lead: nu
             : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
             : <><b>{days > 999 ? "999+" : days}</b>{days === 1 ? "giorno" : "giorni"}</>}
         </div>
+        </>)}
       </button>
     </div>
   );
 }
 
-function Settings({ lead, photos, products, onClose }: { lead: number; photos: boolean; products: Product[]; onClose: () => void }) {
+/** Giorni residui in forma breve, per l'elenco compatto. */
+const compactDays = (d: number) =>
+  d < -1 ? `Scaduto da ${-d} g` : d === -1 ? "Scaduto ieri" : d === 0 ? "Oggi" : d === 1 ? "Domani" : d > 999 ? "999+ g" : `${d} giorni`;
+
+function Settings({ lead, photos, compact, products, onClose }: { lead: number; photos: boolean; compact: boolean; products: Product[]; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet onClose={onClose}>
       <h2>Impostazioni</h2>
+      <div class="bold small">Stile elenco</div>
+      <div class="segmented" style={{ marginTop: 8 }}>
+        <button class={!compact ? "on" : ""} onClick={() => setPrefs({ compactList: false })}>Schede</button>
+        <button class={compact ? "on" : ""} onClick={() => setPrefs({ compactList: true })}>Compatto</button>
+      </div>
+      <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>
+        {compact ? "Una riga per prodotto: ne vedi di più in una schermata." : "Schede ampie con tutti i dettagli."}
+      </div>
       <div class="bold small">Icona elenco</div>
       <div class="segmented" style={{ marginTop: 8 }}>
         <button class={!photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: false })}>🍎 Icona</button>
