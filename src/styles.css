@@ -316,3 +316,5 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .compact-qty { flex: none; display: flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px;
   box-sizing: border-box; border-radius: 9px; background: var(--surface-var); font-size: 15px; font-weight: 800; margin-right: -4px; }
 .compact-qty small { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 1px; }
+.compact-qty.card-qty { margin-right: -6px; }
+.nowrap { white-space: nowrap; }

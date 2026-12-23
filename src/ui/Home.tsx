@@ -257,11 +257,13 @@ function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product;
           <div class="name ellipsis">{p.name}</div>
           {sub && <div class="small muted ellipsis">{sub}</div>}
           <div style={{ marginTop: 6 }}>
-            <span class="pill">{l.emoji} {l.label}</span>{p.quantity > 1 && <span class="pill">× {p.quantity}</span>}
+            <span class="pill">{l.emoji} {l.label}</span>
           </div>
-          <div class={"status-text ellipsis" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · {formatShort(effectiveExpiry(p))}</div>
+          <div class={"status-text" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · <span class="nowrap">{formatShort(effectiveExpiry(p))}</span></div>
           {isOpened(p) && <div class="opened-tag">📦 Aperta · etichetta {formatShort(p.expiryEpochDay)}</div>}
         </div>
+        {/* quantità nel quadratino, accanto ai giorni residui (solo se più di una) */}
+        {p.quantity > 1 && <span class="compact-qty card-qty" aria-label={`Quantità ${p.quantity}`}><small>×</small>{p.quantity}</span>}
         <div class="badge">
           {days < 0 ? <><Icon name="warning" size={20} />scaduto</>
             : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
