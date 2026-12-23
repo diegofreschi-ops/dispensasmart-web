@@ -312,3 +312,4 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .compact-days { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .pill-st { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 3px 9px; background: var(--cc); color: var(--oc); white-space: nowrap; }
 .opened-inline { color: #7E57C2; font-weight: 600; }
+.compact-qty { flex: none; font-size: 20px; font-weight: 800; margin-right: -4px; }

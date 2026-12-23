@@ -242,9 +242,11 @@ function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product;
               <div class="name ellipsis">{p.name}</div>
               <div class="tiny muted ellipsis">
                 {isOpened(p) && <><span class="opened-inline">📦 Aperta</span> · </>}
-                {[`${l.emoji} ${l.label}`, p.quantity > 1 ? `×${p.quantity}` : "", p.brand].filter(Boolean).join(" · ")}
+                {[`${l.emoji} ${l.label}`, p.brand].filter(Boolean).join(" · ")}
               </div>
             </div>
+            {/* quantità in evidenza, attaccata ai giorni residui (solo se più di una) */}
+            {p.quantity > 1 && <span class="compact-qty" aria-label={`Quantità ${p.quantity}`}>×{p.quantity}</span>}
             <div class="compact-days">
               <span class="pill-st">{compactDays(days)}</span>
               <span class="tiny muted">{formatShort(effectiveExpiry(p))}</span>
