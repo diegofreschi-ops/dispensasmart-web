@@ -71,13 +71,13 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .chip-sep { flex: none; width: 1px; background: var(--outline); margin: 4px 2px; }
 
 /* Lista */
-.section-title { margin: 18px 24px 6px; font-size: calc(14px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
+.section-title { margin: 18px 16px 6px; font-size: calc(14px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
 /* --ts: dimensione del testo nell'elenco scelta nelle impostazioni (1 = normale) */
-.card-wrap { font-size: calc(16px * var(--ts, 1)); position: relative; margin: 5px 16px; border-radius: var(--radius); overflow: hidden; }
+.card-wrap { font-size: calc(16px * var(--ts, 1)); position: relative; margin: 5px 8px; border-radius: var(--radius); overflow: hidden; }
 .card-bg { opacity: 0; position: absolute; inset: 1px; background: var(--coral); display: flex; align-items: center; justify-content: flex-end; padding: 0 24px; color: #fff; }
 .card {
-  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
-  background: var(--surface); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow);
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  background: var(--surface); border-radius: var(--radius); padding: 10px 8px; box-shadow: var(--shadow);
   touch-action: pan-y; transition: transform .2s;
 }
 .card.dragging { transition: none; }
@@ -307,8 +307,8 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .photo-tile img { position: relative; width: 100%; height: 100%; object-fit: contain; padding: 4px; box-sizing: border-box; }
 .settings-h { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: calc(17px * var(--ts, 1)); border-top: 1px solid var(--outline); padding-top: 16px; }
 /* Elenco compatto */
-.card-wrap.compact { margin: 3px 16px; border-radius: 16px; }
-.compact .card { padding: 7px 10px; gap: 12px; border-radius: 16px; }
+.card-wrap.compact { margin: 3px 8px; border-radius: 16px; }
+.compact .card { padding: 7px 6px; gap: 8px; border-radius: 16px; }
 .compact .card .name { font-size: calc(15px * var(--ts, 1)); }
 .compact-days { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .pill-st { font-size: calc(12px * var(--ts, 1)); font-weight: 800; border-radius: 99px; padding: 3px 9px; background: var(--cc); color: var(--oc); white-space: nowrap; }
