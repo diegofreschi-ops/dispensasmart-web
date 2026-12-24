@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "preact/hooks";
 import { BarcodeDetector, setZXingModuleOverrides } from "barcode-detector/pure";
 import { BarcodeConfirmer } from "../lib/barcodeConfirmer";
-import { CameraView, vibrate } from "./Camera";
+import { CameraView, cropToFrame, vibrate } from "./Camera";
 import { Dialog } from "./common";
 import { Icon } from "./Icon";
 
@@ -16,6 +16,7 @@ export function BarcodeScanner({ onResult, onClose, onManual, title = "Scansiona
   const detector = useMemo(() => new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"] }), []);
   const confirmer = useMemo(() => new BarcodeConfirmer(), []);
   const done = useRef(false);
+  const canvas = useRef(document.createElement("canvas"));
   const [progress, setProgress] = useState(0);
   const [uncertain, setUncertain] = useState<string | null>(null);
   const finish = (code: string) => { if (done.current) return; done.current = true; vibrate(); onResult(code); };
@@ -24,7 +25,10 @@ export function BarcodeScanner({ onResult, onClose, onManual, title = "Scansiona
     <>
       <CameraView title={title} frameHeight="44vw" interval={120} paused={uncertain !== null} onClose={onClose} onFrame={async (v) => {
         if (done.current || uncertain !== null) return;
-        const codes = await detector.detect(v);
+        // solo l'area del riquadro evidenziato, non tutta l'inquadratura
+        const area = cropToFrame(v, canvas.current, 1600);
+        if (!area) return;
+        const codes = await detector.detect(area);
         const c = codes.find((x) => x.rawValue?.trim());
         const r = confirmer.add(c?.rawValue, c?.format ?? "", Date.now());
         if (r.kind === "confirmed") { setProgress(3); finish(r.value); }

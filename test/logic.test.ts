@@ -177,3 +177,23 @@ describe("vasetti di vetro", () => {
   });
   it("testo per il Calendario", () => expect(iconText(suggestIcon("Pesto"))).toBe("🫙"));
 });
+
+import { frameInVideo } from "../src/lib/scanRegion";
+describe("riquadro di scansione", () => {
+  it("porta il riquadro nelle coordinate del video (object-fit: cover)", () => {
+    // schermo verticale 400x800, video orizzontale 1920x1080: si vede la parte centrale
+    const r = frameInVideo({ x: 40, y: 280, w: 320, h: 176 }, { x: 0, y: 0, w: 400, h: 800 }, 1920, 1080);
+    const scale = 800 / 1080;
+    expect(r.w).toBeCloseTo(320 / scale);
+    expect(r.h).toBeCloseTo(176 / scale);
+    expect(r.x).toBeCloseTo((40 + (1920 * scale - 400) / 2) / scale);
+    expect(r.y).toBeCloseTo(280 / scale);
+    // il riquadro è al centro: ignora i lati del fotogramma
+    expect(r.x).toBeGreaterThan(600);
+    expect(r.x + r.w).toBeLessThan(1320);
+  });
+  it("non esce dal fotogramma", () => {
+    const r = frameInVideo({ x: -10, y: -10, w: 2000, h: 2000 }, { x: 0, y: 0, w: 1000, h: 1000 }, 1000, 1000);
+    expect(r.x).toBe(0); expect(r.y).toBe(0); expect(r.w).toBe(1000); expect(r.h).toBe(1000);
+  });
+});
