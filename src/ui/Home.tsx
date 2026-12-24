@@ -90,18 +90,14 @@ export function Home() {
         </div>
         <div class="stats">
           <Stat icon="box" value={all.length} label="Prodotti" color="#fff" onClick={() => setStatus("all")} />
-          <Stat icon="timer" value={expiring} label="In scadenza" color="#FFD29A" onClick={() => setStatus("expiring")} />
-          <Stat icon="warning" value={expired} label="Scaduti" color="#FFB3B0" onClick={() => setStatus("expired")} />
+          <Stat icon="timer" value={expiring} label="In scadenza" color="#FFD29A" on={status === "expiring"} onClick={() => setStatus(status === "expiring" ? "all" : "expiring")} />
+          <Stat icon="warning" value={expired} label="Scaduti" color="#FFB3B0" on={status === "expired"} onClick={() => setStatus(status === "expired" ? "all" : "expired")} />
         </div>
       </header>
 
       <InstallHint />
 
       <div class="chips">
-        {([["all", "Tutti", ""], ["expiring", "In scadenza", "orange"], ["expired", "Scaduti", "coral"]] as const).map(([k, l, c]) => (
-          <button class={`chip ${status === k ? "on " + c : ""}`} onClick={() => setStatus(k)}>{l}</button>
-        ))}
-        <div class="chip-sep" />
         <button class={`chip ${openedOnly ? "on purple" : ""}`} onClick={() => setOpenedOnly(!openedOnly)}>📦  Confezione aperta</button>
         <div class="chip-sep" />
         {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
@@ -189,9 +185,9 @@ export function Home() {
   );
 }
 
-function Stat({ icon, value, label, color, onClick }: { icon: IconName; value: number; label: string; color: string; onClick: () => void }) {
+function Stat({ icon, value, label, color, on = false, onClick }: { icon: IconName; value: number; label: string; color: string; on?: boolean; onClick: () => void }) {
   return (
-    <button class="stat" onClick={onClick}>
+    <button class={"stat" + (on ? " on" : "")} aria-pressed={on} onClick={onClick}>
       <span style={{ color }}><Icon name={icon} size={20} /></span>
       <b>{value}</b><span>{label}</span>
     </button>
