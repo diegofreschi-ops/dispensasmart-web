@@ -22,7 +22,8 @@ export function FoodIconTile({ icon, size = 60 }: { icon: FoodIcon; size?: numbe
   const tint = CATEGORIES.find((c) => c.key === icon.category)?.tint ?? "#ECEFF1";
   return (
     <div class="food-icon" style={{ width: size, height: size, borderRadius: size * 0.28, background: dark ? "var(--surface-var)" : tint, fontSize: size * 0.5 }}>
-      {icon.jarColor ? <JarGlyph color={icon.jarColor} size={size} /> : icon.emoji}
+      {icon.jarColor ? <JarGlyph color={icon.jarColor} size={size} />
+        : icon.bagColor ? <BagGlyph color={icon.bagColor} seeds={!!icon.bagSeeds} size={size} /> : icon.emoji}
     </div>
   );
 }
@@ -39,6 +40,52 @@ export function JarGlyph({ color, size }: { color: string; size: number }) {
       <rect x="8" y="17" width="42" height="52" rx="9" fill="none" stroke="#90A4AE" stroke-width="2.6" />
       <rect x="10.4" y="1.4" width="37.2" height="14" rx="3.5" fill="#C79A2E" />
       {[19.7, 29, 38.3].map((x) => <line x1={x} y1="3.5" x2={x} y2="13.3" stroke="#9C7621" stroke-width="1.7" />)}
+    </svg>
+  );
+}
+
+/** Mescola un colore "#RRGGBB" con il nero (amount < 0) o il bianco (amount > 0). */
+function shade(hex: string, amount: number) {
+  const n = parseInt(hex.slice(1), 16), t = amount < 0 ? 0 : 255, a = Math.abs(amount);
+  const ch = (v: number) => Math.round(v + (t - v) * a).toString(16).padStart(2, "0");
+  return "#" + ch(n >> 16) + ch((n >> 8) & 255) + ch(n & 255);
+}
+const BAG_BODY = "M11 13L47 13C48 30 51 45 51 61Q51 68 44 68L14 68Q7 68 7 61C7 45 10 30 11 13Z";
+/** Posizioni dei semi (x, y, tonalità: 0 scura, 1 chiara), come nell'app Android. */
+const SEEDS: [number, number, number][] = [
+  [13, 47, 0], [19, 44, 1], [25, 47, 0], [31, 44, 1], [37, 47, 0], [43, 44, 1],
+  [16, 52, 1], [22, 50, 0], [28, 52, 1], [34, 50, 0], [40, 52, 1], [46, 50, 0],
+  [12, 57, 0], [19, 56, 1], [25, 58, 0], [31, 56, 1], [37, 58, 0], [44, 56, 1],
+  [15, 63, 1], [22, 62, 0], [29, 64, 1], [36, 62, 0], [42, 64, 1],
+];
+
+/**
+ * Sacchetto chiuso in alto da una saldatura zigrinata: tutto colorato con un'etichetta,
+ * oppure ([seeds]) trasparente e riempito da metà in giù di semi del colore indicato.
+ */
+export function BagGlyph({ color, seeds, size }: { color: string; seeds: boolean; size: number }) {
+  const dark = shade(color, -0.28), light = shade(color, 0.35);
+  const clip = "bag" + color.slice(1);
+  const crimps = [13, 17, 21, 25, 29, 33, 37, 41, 45];
+  return (
+    <svg width={size * 0.58} height={size * 0.7} viewBox="0 0 58 70" aria-hidden="true" style={{ display: "block" }}>
+      {seeds ? (<>
+        <defs><clipPath id={clip}><path d={BAG_BODY} /></clipPath></defs>
+        <path d={BAG_BODY} fill="#E3F2FD" fill-opacity="0.55" />
+        <g clip-path={`url(#${clip})`}>
+          <path d="M0 42Q10 39 20 42Q30 45 40 41Q50 38 58 42L58 70L0 70Z" fill={color} />
+          {SEEDS.map(([x, y, t]) => <ellipse cx={x} cy={y} rx="2.2" ry="1.6" fill={t ? light : dark} fill-opacity={t ? 0.8 : 0.55} />)}
+        </g>
+        <path d={BAG_BODY} fill="none" stroke="#90A4AE" stroke-width="2.4" stroke-linejoin="round" />
+      </>) : (<>
+        <path d={BAG_BODY} fill={color} />
+        <rect x="15" y="33" width="28" height="17" rx="3" fill="#FFFBF0" />
+        <line x1="20" y1="41.5" x2="38" y2="41.5" stroke={color} stroke-opacity="0.6" stroke-width="2.4" stroke-linecap="round" />
+        <path d={BAG_BODY} fill="none" stroke={dark} stroke-width="2.4" stroke-linejoin="round" />
+      </>)}
+      <line x1="14" y1="19" x2="12.6" y2="33" stroke="#fff" stroke-opacity={seeds ? 0.9 : 0.45} stroke-width="2.6" stroke-linecap="round" />
+      <rect x="9" y="6" width="40" height="8" rx="1.5" fill={seeds ? "#CFD8DC" : dark} />
+      {crimps.map((x) => <line x1={x} y1="7.5" x2={x} y2="12.5" stroke={seeds ? "#A7B6BE" : shade(color, -0.45)} stroke-width="1.4" />)}
     </svg>
   );
 }

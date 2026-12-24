@@ -197,3 +197,14 @@ describe("riquadro di scansione", () => {
     expect(r.x).toBe(0); expect(r.y).toBe(0); expect(r.w).toBe(1000); expect(r.h).toBe(1000);
   });
 });
+
+describe("sacchetti", () => {
+  it("suggerisce i sacchetti di semi solo per i nomi specifici", () => {
+    const m: Record<string, string> = {
+      "Lenticchie rosse": "🛍:semi:rosso", "Lenticchie rosse decorticate": "🛍:semi:arancione", "Mais per popcorn": "🛍:semi:giallo",
+      "Fagioli cannellini secchi": "🛍:semi:bianco", "Semi di chia": "🛍:semi:nero", "Lenticchie": "🌱", "Mais dolce": "🌽",
+    };
+    for (const [n, e] of Object.entries(m)) expect(suggestIcon(n).emoji, n).toBe(e);
+    expect(iconText(suggestIcon("Lenticchie verdi"))).toBe("🛍️");
+  });
+});

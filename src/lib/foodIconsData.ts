@@ -48,7 +48,8 @@ export const CATEGORIES: { key: FoodCategoryKey; label: string; tint: string }[]
   }
 ];
 /** Per i vasetti di vetro emoji è una chiave ("🫙:rosso") e jarColor il colore del contenuto. */
-export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string }
+/** Per i sacchetti la chiave è "🛍:rosso" (tutto colorato) o "🛍:semi:giallo" (trasparente, con i semi da metà in giù). */
+export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string; bagColor?: string; bagSeeds?: boolean }
 export const DEFAULT_ICON: FoodIcon = { emoji: "🍽️", label: "Generico", category: "PRONTI", keywords: [] };
 export const ICONS: FoodIcon[] = [
   {"emoji": "🥛", "label": "Latte e panna", "category": "LATTICINI", "keywords": ["latte", "panna", "besciamella", "milk", "bevanda vegetale", "bevanda di soia", "bevanda di avena", "drink avena"]},
@@ -118,6 +119,19 @@ export const ICONS: FoodIcon[] = [
   {"emoji": "🫙:marrone", "label": "Vasetto marrone", "category": "DISPENSA", "keywords": ["nutella", "crema spalmabile", "crema di nocciol", "crema al cacao", "crema gianduia", "burro di arachid", "crema di arachid", "miele di castagn", "funghi sott", "patè di olive nere", "pate di olive nere"], "jarColor": "#6D4C41"},
   {"emoji": "🫙:verde", "label": "Vasetto verde", "category": "DISPENSA", "keywords": ["pesto", "olive", "capperi", "carciofini", "sottaceti", "sottolio", "sott'olio", "giardiniera", "cetriolini", "crema di pistacchi", "pistacchio spalmabile", "patè di olive", "pate di olive", "friarielli sott"], "jarColor": "#689F38"},
   {"emoji": "🫙:bianco", "label": "Vasetto bianco", "category": "DISPENSA", "keywords": ["maionese", "salsa tartara", "salsa yogurt", "tahina", "tahin", "rafano", "crema di formaggio", "crema al mascarpone", "crema di cocco"], "jarColor": "#EADBB8"},
+  {"emoji": "🛍:rosso", "label": "Sacchetto rosso", "category": "DISPENSA", "keywords": [], "bagColor": "#D32F2F"},
+  {"emoji": "🛍:arancione", "label": "Sacchetto arancione", "category": "DISPENSA", "keywords": [], "bagColor": "#F57C00"},
+  {"emoji": "🛍:giallo", "label": "Sacchetto giallo", "category": "DISPENSA", "keywords": [], "bagColor": "#FBC02D"},
+  {"emoji": "🛍:verde", "label": "Sacchetto verde", "category": "DISPENSA", "keywords": [], "bagColor": "#43A047"},
+  {"emoji": "🛍:blu", "label": "Sacchetto blu", "category": "DISPENSA", "keywords": [], "bagColor": "#1E88E5"},
+  {"emoji": "🛍:viola", "label": "Sacchetto viola", "category": "DISPENSA", "keywords": [], "bagColor": "#8E24AA"},
+  {"emoji": "🛍:semi:giallo", "label": "Semi gialli", "category": "DISPENSA", "keywords": ["mais per pop", "popcorn", "pop corn", "miglio", "piselli spezzati gialli", "semi di girasole"], "bagColor": "#FBC02D", "bagSeeds": true},
+  {"emoji": "🛍:semi:rosso", "label": "Semi rossi", "category": "DISPENSA", "keywords": ["fagioli rossi", "fagioli kidney", "fagioli azuki", "lenticchie rosse"], "bagColor": "#C62828", "bagSeeds": true},
+  {"emoji": "🛍:semi:arancione", "label": "Semi arancioni", "category": "DISPENSA", "keywords": ["lenticchie decorticate", "lenticchie rosse decorticate", "lenticchie corallo"], "bagColor": "#EF6C00", "bagSeeds": true},
+  {"emoji": "🛍:semi:verde", "label": "Semi verdi", "category": "DISPENSA", "keywords": ["lenticchie verdi", "piselli secchi", "piselli spezzati", "fagioli mung", "semi di zucca"], "bagColor": "#7CB342", "bagSeeds": true},
+  {"emoji": "🛍:semi:marrone", "label": "Semi marroni", "category": "DISPENSA", "keywords": ["lenticchie secche", "lenticchie di castelluccio", "fagioli borlotti", "borlotti secchi", "grano saraceno"], "bagColor": "#8D6E63", "bagSeeds": true},
+  {"emoji": "🛍:semi:bianco", "label": "Semi bianchi", "category": "DISPENSA", "keywords": ["fagioli cannellini", "cannellini secchi", "fagioli bianchi", "ceci secchi"], "bagColor": "#EFE3C8", "bagSeeds": true},
+  {"emoji": "🛍:semi:nero", "label": "Semi neri", "category": "DISPENSA", "keywords": ["fagioli neri", "riso venere", "lenticchie nere", "semi di chia"], "bagColor": "#424242", "bagSeeds": true},
   {"emoji": "🍶", "label": "Olio, aceto e salse", "category": "DISPENSA", "keywords": ["olio", "aceto", "ketchup", "senape", "salsa", "salse", "dressing", "soia sauce", "salsa di soia", "glassa"]},
   {"emoji": "🧂", "label": "Sale, spezie e zucchero", "category": "DISPENSA", "keywords": ["sale", "spezi", "pepe", "zucchero", "dado", "brodo granulare", "origano", "rosmarino", "basilico", "curry", "paprika", "cannella", "noce moscata", "vanillin", "dolcificante", "bicarbonato"]},
   {"emoji": "☕", "label": "Caffè e tè", "category": "BEVANDE", "keywords": ["caffe", "caffè", "capsul", "cialde", "orzo", "the ", "tè", "te verde", "tisan", "camomill", "infuso", "ginseng", "coffee", "tea"]},
