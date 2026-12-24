@@ -324,3 +324,20 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .card .opened-tag { margin-top: 4px; }
 .stat { border: 2px solid transparent; transition: background .15s, border-color .15s; }
 .stat.on { background: rgba(255,255,255,.30); border-color: rgba(255,255,255,.85); }
+/* inserimento guidato */
+.steps { display: flex; align-items: center; padding: 4px 20px 10px; gap: 6px; font-size: 13px; color: var(--muted); }
+.step { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.step .dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--outline-strong); display: grid; place-items: center; font-size: 12px; font-weight: 700; box-sizing: border-box; }
+.step.on { color: var(--ink); font-weight: 700; }
+.step.on .dot, .step.done .dot { background: var(--green); border-color: var(--green); color: #fff; }
+.step-line { flex: 1; height: 2px; background: var(--outline-strong); min-width: 8px; }
+.step-line.done { background: var(--green); }
+.guided-q { font-size: 17px; font-weight: 600; padding: 0 4px; }
+.loc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.loc-tiles button { height: 92px; border-radius: 18px; background: var(--surface-var); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 600; border: 2px solid transparent; }
+.loc-tiles button .e { font-size: 30px; }
+.loc-tiles button.on { background: var(--mint); border-color: var(--green); color: var(--green-dark); font-weight: 800; }
+.guided-cal { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; color: var(--green); }
+.guided-cal:disabled { opacity: .5; }
+.guided-date { width: 100%; height: 48px; border: 1px solid var(--outline-strong); border-radius: 14px; padding: 0 12px; box-sizing: border-box; background: var(--surface); }
+@media (prefers-color-scheme: dark) { .loc-tiles button.on { background: rgba(43,196,138,.18); color: #fff; } }

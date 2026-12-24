@@ -497,7 +497,7 @@ function SimilarSection({ items, lead, editing, onOpen }: { items: SimilarMatch[
 }
 
 const NUTRI: Record<string, string> = { a: "#038141", b: "#85BB2F", c: "#FECB02", d: "#EE8100", e: "#E63E11" };
-function NutriScore({ grade }: { grade: string }) {
+export function NutriScore({ grade }: { grade: string }) {
   return (
     <div class="nutri"><span class="l">Nutri-Score</span>
       {Object.entries(NUTRI).map(([g, c]) => <i class={g === grade ? "on" : ""} style={{ background: c }}>{g.toUpperCase()}</i>)}

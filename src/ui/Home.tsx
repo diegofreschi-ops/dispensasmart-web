@@ -21,6 +21,7 @@ export function Home() {
   const [openedOnly, setOpenedOnly] = useState(false);
   const [sheet, setSheet] = useState<"add" | "sort" | "settings" | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [guidedScan, setGuidedScan] = useState(false);
   const [searchScan, setSearchScan] = useState(false);
   const today = todayEpochDay();
   const lead = prefs.leadDays;
@@ -143,6 +144,10 @@ export function Home() {
             <div class="disc" style={{ background: "var(--green)" }}><Icon name="scan" size={28} /></div>
             <div><div class="bold">Scansiona codice a barre</div><div class="small muted">Riconosco il prodotto e cerco la descrizione online</div></div>
           </button>
+          <button class="option" style={{ background: "#7E57C21a" }} onClick={() => { setSheet(null); setGuidedScan(true); }}>
+            <div class="disc" style={{ background: "#7E57C2" }}><Icon name="sparkle" size={26} /></div>
+            <div><div class="bold">Inserimento guidato</div><div class="small muted">Codice a barre, poi posizione e data di scadenza, un passo alla volta</div></div>
+          </button>
           <button class="option" style={{ background: "#FF8A3D1a" }} onClick={() => { setSheet(null); go("#/new"); }}>
             <div class="disc" style={{ background: "var(--orange)" }}><Icon name="edit" size={26} /></div>
             <div><div class="bold">Inserisci a mano</div><div class="small muted">Scrivi il nome del prodotto e la scadenza</div></div>
@@ -172,6 +177,14 @@ export function Home() {
             if (!all.some((p) => p.barcode === code))
               showSnack(`Nessun prodotto con il codice ${code}`, { label: "Aggiungi", run: () => { setQuery(""); go("#/new?barcode=" + encodeURIComponent(code)); } });
           }}
+        />
+      )}
+      {guidedScan && (
+        <BarcodeScanner
+          title="Inserimento guidato"
+          onClose={() => setGuidedScan(false)}
+          onManual={() => { setGuidedScan(false); go("#/new"); }}
+          onResult={(code) => { setGuidedScan(false); go("#/guided?barcode=" + encodeURIComponent(code)); }}
         />
       )}
       {scanning && (
