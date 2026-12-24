@@ -8,14 +8,15 @@ const MONTHS: Record<string, number> = {
   AGO: 8, AUG: 8, SET: 9, SEP: 9, OTT: 10, OCT: 10, NOV: 11, DIC: 12, DEC: 12,
 };
 const MRX = Object.keys(MONTHS).join("|");
-const SEP = String.raw`\s*[./\-\\]\s*|\s+`;
+// spazi solo sulla stessa riga: una data non continua sulla riga successiva ("L239/20" e sotto "08/2021")
+const SEP = String.raw`[ \t]*[./\-\\][ \t]*|[ \t]+`;
 // Niente lookbehind (non supportato dai vecchi Safari): il gruppo 1 cattura il carattere precedente
 const FULL_NUMERIC = new RegExp(String.raw`(^|\D)(\d{1,2})(?:${SEP})(\d{1,2})(?:${SEP})(\d{4}|\d{2})(?!\d)`, "g");
-const FULL_TEXT = new RegExp(String.raw`(^|\D)(\d{1,2})\s*[./\-]?\s*(${MRX})[A-Z]*\.?\s*[./\-]?\s*(\d{4}|\d{2})(?!\d)`, "g");
-const MONTH_YEAR = new RegExp(String.raw`(^|[^\d./\-])(\d{1,2})\s*[./\-]\s*(\d{4}|\d{2})(?![\d./\-])`, "g");
-const MONTH_YEAR_TEXT = new RegExp(String.raw`(^|[^\dA-Z])(${MRX})[A-Z]*\.?\s*[./\-]?\s*(\d{4}|\d{2})(?!\d)`, "g");
+const FULL_TEXT = new RegExp(String.raw`(^|\D)(\d{1,2})[ \t]*[./\-]?[ \t]*(${MRX})[A-Z]*\.?[ \t]*[./\-]?[ \t]*(\d{4}|\d{2})(?!\d)`, "g");
+const MONTH_YEAR = new RegExp(String.raw`(^|[^\d./\-])(\d{1,2})[ \t]*[./\-][ \t]*(\d{4}|\d{2})(?![\d./\-])`, "g");
+const MONTH_YEAR_TEXT = new RegExp(String.raw`(^|[^\dA-Z])(${MRX})[A-Z]*\.?[ \t]*[./\-]?[ \t]*(\d{4}|\d{2})(?!\d)`, "g");
 
-const OCR_FIX: Record<string, string> = { O: "0", Q: "0", D: "0", I: "1", L: "1", "|": "1", "!": "1", Z: "2", S: "5", B: "8", G: "6" };
+const OCR_FIX: Record<string, string> = { O: "0", Q: "0", D: "0", I: "1", "|": "1", "!": "1", Z: "2", S: "5", B: "8", G: "6" };
 
 function fixOcr(s: string): string {
   const c = s.split("");
@@ -45,7 +46,8 @@ function* matches(rx: RegExp, s: string) {
 export function parseExpiry(text: string, today = todayEpochDay()): ParseResult | null {
   const upper = text.toUpperCase();
   const fixed = fixOcr(upper);
-  const min = today - 731, max = today + 15 * 366;
+  // anche prodotti scaduti da tempo (fino a 10 anni); la "L" del lotto non diventa un 1 ("L15/10/2023")
+  const min = today - 10 * 366, max = today + 15 * 366;
   const ok = (d: number | null): d is number => d !== null && d >= min && d <= max;
   const mk = (y: string, m: number, d: number) => (isValidDate(year(y), m, d) ? epochDayOf(year(y), m, d) : null);
   const uniq = (a: number[]) => [...new Set(a)].sort((x, y) => y - x);

@@ -208,3 +208,15 @@ describe("sacchetti", () => {
     expect(iconText(suggestIcon("Lenticchie verdi"))).toBe("🛍️");
   });
 });
+
+describe("etichette reali", () => {
+  const today = epochDayOf(2026, 12, 24);
+  const cases: [string, [number, number, number]][] = [
+    ["15-10-23 l", [2023, 10, 15]],
+    ["E 1CONDIMI 01/19\nconsumarsi preferibilmente entro il\n15/10/23", [2023, 10, 15]],
+    ["L15/10/2023", [2023, 10, 15]],
+    [" preferibilmente entro i:\n30-11-24\nge L 54ZC1\n", [2024, 11, 30]],
+    ["L239/20\n08/2021", [2021, 8, 31]],
+  ];
+  for (const [text, [y, m, d]] of cases) it(JSON.stringify(text), () => expect(parseExpiry(text, today)?.best).toBe(epochDayOf(y, m, d)));
+});
