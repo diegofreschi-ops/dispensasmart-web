@@ -220,3 +220,14 @@ describe("etichette reali", () => {
   ];
   for (const [text, [y, m, d]] of cases) it(JSON.stringify(text), () => expect(parseExpiry(text, today)?.best).toBe(epochDayOf(y, m, d)));
 });
+
+describe("latte di conserve", () => {
+  it("suggerisce le latte solo per i nomi specifici", () => {
+    const m: Record<string, string> = {
+      "Pomodori pelati": "🥫:rosso", "Piselli fini": "🥫:verde", "Mais in scatola": "🥫:giallo", "Tonno in scatola": "🥫:blu",
+      "Ceci in scatola": "🥫:marrone", "Pelati": "🥫", "Tonno fresco": "🐟", "Mais dolce": "🌽",
+    };
+    for (const [n, e] of Object.entries(m)) expect(suggestIcon(n).emoji, n).toBe(e);
+    expect(iconText(suggestIcon("Piselli fini"))).toBe("🥫");
+  });
+});

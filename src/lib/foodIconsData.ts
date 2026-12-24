@@ -48,8 +48,9 @@ export const CATEGORIES: { key: FoodCategoryKey; label: string; tint: string }[]
   }
 ];
 /** Per i vasetti di vetro emoji è una chiave ("🫙:rosso") e jarColor il colore del contenuto. */
+/** Per le latte di conserve la chiave è "🥫:rosso" e canColor il colore dell'etichetta. */
 /** Per i sacchetti la chiave è "🛍:rosso" (tutto colorato) o "🛍:semi:giallo" (trasparente, con i semi da metà in giù). */
-export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string; bagColor?: string; bagSeeds?: boolean }
+export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string; bagColor?: string; bagSeeds?: boolean; canColor?: string }
 export const DEFAULT_ICON: FoodIcon = { emoji: "🍽️", label: "Generico", category: "PRONTI", keywords: [] };
 export const ICONS: FoodIcon[] = [
   {"emoji": "🥛", "label": "Latte e panna", "category": "LATTICINI", "keywords": ["latte", "panna", "besciamella", "milk", "bevanda vegetale", "bevanda di soia", "bevanda di avena", "drink avena"]},
@@ -112,6 +113,13 @@ export const ICONS: FoodIcon[] = [
   {"emoji": "🥜", "label": "Frutta secca", "category": "DOLCI_SNACK", "keywords": ["frutta secca", "arachid", "noci", "mandorl", "noccio", "pistacchi", "anacardi", "pinoli", "semi di", "datteri", "nuts"]},
   {"emoji": "🍟", "label": "Patatine", "category": "DOLCI_SNACK", "keywords": ["patatine", "chips", "pringles", "snack salat", "tortilla chips", "nachos"]},
   {"emoji": "🥫", "label": "Scatolame e conserve", "category": "DISPENSA", "keywords": ["passata", "pelati", "polpa di pomodoro", "conserv", "in scatola", "concentrato", "lattina", "zuppa pronta"]},
+  {"emoji": "🥫:rosso", "label": "Latta rossa", "category": "DISPENSA", "keywords": ["pomodori pelati", "pelati in latta", "pomodorini in scatola", "pomodorini in latta", "fagioli rossi in scatola"], "canColor": "#D32F2F"},
+  {"emoji": "🥫:arancione", "label": "Latta arancione", "category": "DISPENSA", "keywords": ["carne in scatola", "simmenthal", "zuppa in scatola", "minestrone in scatola", "ravioli in scatola"], "canColor": "#F57C00"},
+  {"emoji": "🥫:giallo", "label": "Latta gialla", "category": "DISPENSA", "keywords": ["mais in scatola", "mais in latta", "mais dolce in", "ananas sciroppato", "ananas in scatola", "pesche sciroppate", "pesche in scatola", "macedonia sciroppata"], "canColor": "#FBC02D"},
+  {"emoji": "🥫:verde", "label": "Latta verde", "category": "DISPENSA", "keywords": ["piselli in scatola", "piselli fini", "piselli finissimi", "fagiolini in scatola", "spinaci in scatola"], "canColor": "#43A047"},
+  {"emoji": "🥫:blu", "label": "Latta blu", "category": "DISPENSA", "keywords": ["tonno in scatola", "tonno in latta", "sgombro in scatola", "sardine in scatola"], "canColor": "#1E88E5"},
+  {"emoji": "🥫:marrone", "label": "Latta marrone", "category": "DISPENSA", "keywords": ["fagioli in scatola", "fagioli borlotti in", "fagioli cannellini in", "ceci in scatola", "lenticchie in scatola", "legumi in scatola"], "canColor": "#795548"},
+  {"emoji": "🥫:argento", "label": "Latta argento", "category": "DISPENSA", "keywords": [], "canColor": "#90A4AE"},
   {"emoji": "🫙:rosso", "label": "Vasetto rosso", "category": "DISPENSA", "keywords": ["sugo", "sughi", "ragu", "ragù", "pesto rosso", "salsa di pomodoro", "arrabbiata", "marmellata di fragol", "confettura di fragol", "confettura extra di fragol", "marmellata di cilieg", "confettura di cilieg", "confettura extra di cilieg", "marmellata di amarene", "confettura di amarene", "confettura extra di amarene", "marmellata di lampon", "confettura di lampon", "confettura extra di lampon", "peperoni sott", "pomodori secchi"], "jarColor": "#D32F2F"},
   {"emoji": "🫙:arancione", "label": "Vasetto arancione", "category": "DISPENSA", "keywords": ["marmellata di arance", "marmellata d'arance", "confettura di arance", "confettura extra di arance", "marmellata di albicocch", "confettura di albicocch", "confettura extra di albicocch", "marmellata di pesch", "confettura di pesch", "confettura extra di pesch", "marmellata di mandarin", "confettura di mandarin", "confettura extra di mandarin", "salsa rosa", "crema di zucca", "crema di peperoni"], "jarColor": "#F57C00"},
   {"emoji": "🫙:giallo", "label": "Vasetto giallo", "category": "DISPENSA", "keywords": ["miele millefior", "miele di acacia", "miele d'acacia", "miele di agrumi", "miele di arancio", "crema di limon", "lemon curd", "senape"], "jarColor": "#FFC107"},

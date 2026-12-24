@@ -74,4 +74,4 @@ export function iconOf(p: { icon: string; name: string; description: string }): 
 }
 
 /** Testo da usare dove si può mostrare solo un emoji (es. Calendario). */
-export const iconText = (i: FoodIcon) => (i.jarColor ? "🫙" : i.bagColor ? "🛍️" : i.emoji);
+export const iconText = (i: FoodIcon) => (i.jarColor ? "🫙" : i.bagColor ? "🛍️" : i.canColor ? "🥫" : i.emoji);

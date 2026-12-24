@@ -23,6 +23,7 @@ export function FoodIconTile({ icon, size = 60 }: { icon: FoodIcon; size?: numbe
   return (
     <div class="food-icon" style={{ width: size, height: size, borderRadius: size * 0.28, background: dark ? "var(--surface-var)" : tint, fontSize: size * 0.5 }}>
       {icon.jarColor ? <JarGlyph color={icon.jarColor} size={size} />
+        : icon.canColor ? <CanGlyph color={icon.canColor} size={size} />
         : icon.bagColor ? <BagGlyph color={icon.bagColor} seeds={!!icon.bagSeeds} size={size} /> : icon.emoji}
     </div>
   );
@@ -40,6 +41,32 @@ export function JarGlyph({ color, size }: { color: string; size: number }) {
       <rect x="8" y="17" width="42" height="52" rx="9" fill="none" stroke="#90A4AE" stroke-width="2.6" />
       <rect x="10.4" y="1.4" width="37.2" height="14" rx="3.5" fill="#C79A2E" />
       {[19.7, 29, 38.3].map((x) => <line x1={x} y1="3.5" x2={x} y2="13.3" stroke="#9C7621" stroke-width="1.7" />)}
+    </svg>
+  );
+}
+
+/** Latta di conserve: coperchio e fondo di metallo, etichetta colorata con una fascia chiara (come nell'app Android). */
+export function CanGlyph({ color, size }: { color: string; size: number }) {
+  const dark = shade(color, -0.3), metal = "#B0BEC5", metalDark = "#78909C", metalLight = "#ECEFF1";
+  return (
+    <svg width={size * 0.62} height={size * 0.7} viewBox="0 0 62 70" aria-hidden="true" style={{ display: "block" }}>
+      <ellipse cx="31" cy="64" rx="24" ry="5" fill={metalDark} />
+      <rect x="7" y="9" width="48" height="55" fill={metal} />
+      <rect x="7" y="17" width="48" height="39" fill={color} />
+      <rect x="7" y="29" width="48" height="15" fill="#FFFBF0" />
+      <line x1="19" y1="36.5" x2="43" y2="36.5" stroke={color} stroke-opacity="0.6" stroke-width="2.6" stroke-linecap="round" />
+      <line x1="7" y1="17" x2="55" y2="17" stroke={dark} stroke-width="1.2" />
+      <line x1="7" y1="56" x2="55" y2="56" stroke={dark} stroke-width="1.2" />
+      {[11.5, 14.5, 58.5, 61.5].map((y) => <line x1="7" y1={y} x2="55" y2={y} stroke={metalDark} stroke-opacity="0.6" stroke-width="1" />)}
+      <rect x="46" y="9" width="9" height="55" fill="#000" fill-opacity="0.14" />
+      <rect x="12" y="9" width="4" height="55" fill="#fff" fill-opacity="0.35" />
+      <line x1="7" y1="9" x2="7" y2="64" stroke={metalDark} stroke-width="1.6" />
+      <line x1="55" y1="9" x2="55" y2="64" stroke={metalDark} stroke-width="1.6" />
+      <path d="M7 64A24 5 0 0 0 55 64" fill="none" stroke={metalDark} stroke-width="1.6" />
+      <ellipse cx="31" cy="9" rx="24" ry="5" fill={metalLight} />
+      <ellipse cx="31" cy="9" rx="20" ry="3.4" fill={metal} />
+      <ellipse cx="31" cy="9" rx="24" ry="5" fill="none" stroke={metalDark} stroke-width="1.6" />
+      <rect x="25" y="6.6" width="12" height="4.4" rx="2.2" fill={metalLight} stroke={metalDark} stroke-width="1" />
     </svg>
   );
 }
