@@ -1,35 +1,41 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { fromIso, toIso, todayEpochDay } from "../lib/dates";
 import { findIcon, iconSuggestions, suggestIcon } from "../lib/foodIcons";
-import { emptyProduct, LOCATIONS, type LocationKey, type Product } from "../lib/model";
+import { emptyProduct, isOpened, LOCATIONS, type LocationKey, type Product } from "../lib/model";
 import { lookup, type ProductInfo } from "../lib/off";
-import { repo } from "../lib/store";
+import { getState, repo } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
-import { back, Dialog, IconPicker, setLeaveGuard, showSnack } from "./common";
+import { back, IconPicker, setLeaveGuard, showSnack } from "./common";
 import { DateScanner } from "./DateScanner";
 import { Icon } from "./Icon";
-import { BarcodeSection, ProductSection, type LookupState } from "./ProductSections";
+import { OpenedProposal } from "./OpenedProposal";
+import { BarcodeSection, ExpirySection, ProductSection, type LookupState } from "./ProductSections";
 
 const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
 
 /**
  * Inserimento guidato, dopo la scansione del codice a barre:
- * 1) dati del prodotto, 2) quantità e posizione, 3) lettura della scadenza; confermata la data salva e chiude.
+ * 1) dati del prodotto, 2) quantità e posizione, 3) data di scadenza (come nel modulo, con lettura facoltativa), poi salva.
  */
 export function Guided({ barcode = "" }: { barcode?: string }) {
   const [step, setStep] = useState(0);
   const [lk, setLk] = useState<LookupState>(barcode ? { kind: "loading" } : { kind: "idle" });
   const [form, setForm] = useState<Product>(() => ({ ...emptyProduct(), barcode, location: "" }));
-  const [overlay, setOverlay] = useState<"barcode" | "icon" | null>(null);
+  const [overlay, setOverlay] = useState<"barcode" | "icon" | "date" | "opened" | null>(null);
   const [iconManual, setIconManual] = useState(false);
   const iconManualRef = useRef(false);
   iconManualRef.current = iconManual;
   const lookupSeq = useRef(0);
-  const [calendar, setCalendar] = useState(false);
-  const [calDate, setCalDate] = useState(() => toIso(todayEpochDay() + 7));
+  const [expirySet, setExpirySet] = useState(false);
+  const [openedSet, setOpenedSet] = useState(false);
+  const [openedClamped, setOpenedClamped] = useState(false);
+  const [errors, setErrors] = useState(false);
+  const expiryRef = useRef<HTMLElement>(null);
+  const openedRef = useRef<HTMLDivElement>(null);
   const update = (patch: Partial<Product>) => setForm((f) => ({ ...f, ...patch }));
   const stepRef = useRef(step);
   stepRef.current = step;
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
 
   async function search(code = form.barcode) {
     code = code.trim();
@@ -63,14 +69,42 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
 
   // Gesto/tasto "indietro": torna al passo precedente invece di uscire
   useEffect(() => {
-    setLeaveGuard(() => { if (stepRef.current > 0) { setStep(stepRef.current - 1); return true; } return false; });
+    setLeaveGuard(() => {
+      if (overlayRef.current === "date") { setOverlay(null); return true; }
+      if (stepRef.current > 0) { setStep(stepRef.current - 1); return true; } return false; });
     return () => setLeaveGuard(null);
   }, []);
 
-  function saveWith(expiry: number) {
+  /** Scadenza a confezione aperta: mai oltre la data di etichetta. */
+  function setOpenedExpiry(d: number) {
+    const late = expirySet && d > form.expiryEpochDay;
+    update({ openedExpiryEpochDay: late ? form.expiryEpochDay : d });
+    setOpenedSet(true);
+    setOpenedClamped(late);
+  }
+  function setLabelExpiry(d: number) {
+    setForm((f) => ({ ...f, expiryEpochDay: d, ...(openedSet && f.openedExpiryEpochDay > d ? { openedExpiryEpochDay: d } : {}) }));
+    if (openedSet && form.openedExpiryEpochDay > d) setOpenedClamped(true);
+    setExpirySet(true);
+  }
+  function toggleOpened(checked: boolean) {
+    setOpenedClamped(false);
+    // aprendo la confezione si propone la scadenza a confezione aperta
+    if (checked) { update({ openedAt: Date.now() }); setOpenedSet(false); setOverlay("opened"); }
+    else { update({ openedAt: 0 }); setOpenedSet(false); }
+  }
+
+  function save() {
+    const opened = isOpened(form);
+    if (!expirySet || (opened && !openedSet)) {
+      setErrors(true);
+      showSnack(!expirySet ? "Inserisci la data di scadenza per salvare il prodotto" : "Inserisci la scadenza a confezione aperta");
+      (!expirySet ? expiryRef : openedRef).current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     const name = form.name.trim();
     repo.upsert({
-      ...form, name, expiryEpochDay: expiry, openedExpiryEpochDay: expiry,
+      ...form, name, openedExpiryEpochDay: opened ? form.openedExpiryEpochDay : form.expiryEpochDay,
       addedAt: Date.now(), barcode: form.barcode.trim(), icon: iconManual ? form.icon : suggestIcon(name, form.description).emoji,
     });
     showSnack(`Salvato: ${name}`);
@@ -78,7 +112,10 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
     back();
   }
 
-  if (step === 2) return <DateScanner onResult={saveWith} onClose={() => setStep(1)} onBack={() => setStep(1)} backLabel="Indietro: posizione" />;
+  if (overlay === "date") {
+    return <DateScanner onResult={(d) => { setOverlay(null); setLabelExpiry(d); }} onClose={() => setOverlay(null)}
+      onBack={() => setOverlay(null)} backLabel="Indietro: scadenza" />;
+  }
 
   /** Dalla prima pagina, indietro torna alla scansione del codice. */
   const toScanner = () => { setLeaveGuard(null); location.replace("#/?guidedscan=1"); };
@@ -141,7 +178,13 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
               </div>
             </div>
           </section>
-          <div class="small muted" style={{ padding: "0 8px" }}>Poi inquadra la data di scadenza sulla confezione: confermata la data, il prodotto viene salvato.</div>
+          <div class="small muted" style={{ padding: "0 8px" }}>Poi inserisci la data di scadenza: puoi anche leggerla dalla confezione.</div>
+        </>)}
+        {step === 2 && (<>
+          <div class="bold" style={{ fontSize: 17, padding: "0 4px" }}>{form.name}</div>
+          <ExpirySection form={form} lead={getState().prefs.leadDays} errors={errors} expirySet={expirySet} openedSet={openedSet}
+            openedClamped={openedClamped} onLabel={setLabelExpiry} onOpened={setOpenedExpiry} onToggleOpened={toggleOpened}
+            onScanDate={() => setOverlay("date")} sectionRef={expiryRef} openedRef={openedRef} />
         </>)}
       </div>
 
@@ -150,9 +193,10 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
           <button class="btn outline" onClick={goBack}><Icon name="back" />Indietro</button>
           {step === 0
             ? <button class="btn" disabled={lk.kind === "loading" || !form.name.trim()} onClick={next}>Avanti<Icon name="forward" /></button>
-            : <button class="btn" disabled={!loc} onClick={() => setStep(2)}><Icon name="docScan" />Leggi la scadenza</button>}
+            : step === 1
+              ? <button class="btn" disabled={!loc} onClick={() => setStep(2)}>Avanti<Icon name="forward" /></button>
+              : <button class="btn" onClick={save}><Icon name="save" />Salva prodotto</button>}
         </div>
-        {step === 1 && <button class="text-btn guided-cal" disabled={!loc} onClick={() => setCalendar(true)}><Icon name="calendar" size={18} />Oppure scegli la data dal calendario</button>}
       </div></div>
 
       {overlay === "barcode" && (
@@ -162,15 +206,10 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
         <IconPicker current={shown.emoji} suggested={suggested} suggestions={iconSuggestions(form.name, form.description)} onClose={() => setOverlay(null)}
           onPick={(i) => { update({ icon: i.emoji }); setIconManual(i.emoji !== suggested.emoji); setOverlay(null); }} />
       )}
-      {calendar && (
-        <Dialog onClose={() => setCalendar(false)}>
-          <h3>Data di scadenza</h3>
-          <input type="date" class="guided-date" aria-label="Data di scadenza" value={calDate} onInput={(e) => setCalDate(e.currentTarget.value)} />
-          <div class="row" style={{ justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-            <button class="text-btn" onClick={() => setCalendar(false)}>Annulla</button>
-            <button class="btn sm" disabled={!calDate} onClick={() => saveWith(fromIso(calDate))}>Salva</button>
-          </div>
-        </Dialog>
+      {overlay === "opened" && (
+        <OpenedProposal label={expirySet ? form.expiryEpochDay : null}
+          onAccept={(d) => { setOpenedExpiry(d); setOverlay(null); }}
+          onLater={() => setOverlay(null)} />
       )}
     </>
   );

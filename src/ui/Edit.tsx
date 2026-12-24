@@ -12,7 +12,7 @@ import { OpenedProposal } from "./OpenedProposal";
 import { OPENED_OPTIONS } from "./openedOptions";
 import { DateScanner } from "./DateScanner";
 import { Icon } from "./Icon";
-import { BarcodeSection, ProductSection, type LookupState } from "./ProductSections";
+import { BarcodeSection, ExpirySection, ProductSection, type LookupState } from "./ProductSections";
 
 
 const toInfo = (p: Product): ProductInfo => ({
@@ -141,6 +141,23 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
     if (openedSet && form.openedExpiryEpochDay > d) setOpenedClamped(true);
     setExpirySet(true);
   }
+  /** Apre/chiude la confezione: aprendola si propone la scadenza a confezione aperta. */
+  function toggleOpened(checked: boolean) {
+                setOpenedClamped(false);
+                if (checked) {
+                  const orig = editing ? repo.get(id!) : undefined;
+                  if (orig && isOpened(orig)) {
+                    // riattivata: tornano i dati di apertura salvati
+                    update({ openedAt: orig.openedAt, openedExpiryEpochDay: orig.openedExpiryEpochDay || orig.expiryEpochDay });
+                    setOpenedSet(true);
+                  } else {
+                    // si propone la scadenza a confezione aperta, non la modifica dell'etichetta
+                    update({ openedAt: Date.now() });
+                    setOpenedSet(false);
+                    setOverlay("opened");
+                  }
+                } else { update({ openedAt: 0 }); setOpenedSet(false); }
+  }
   const opened = isOpened(form);
   // a confezione aperta la data di etichetta resta visibile ma non si modifica (finché manca si può inserire)
   const labelLocked = opened && expirySet;
@@ -222,101 +239,10 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
           {errors && !form.location && <div class="field-err">Scegli dove conservi il prodotto</div>}
         </section>
 
-        <section class="section scroll-target" ref={expiryRef}>
-          <h2><Icon name="calendar" />Data di scadenza *</h2>
-          <div class="date-label">Scadenza di etichetta</div>
-          <div class="row" style={{ gap: 10 }}>
-            <label class={`expiry-box grow ${st ? "st-" + st : ""} ${errors && !expirySet ? "err" : ""} ${labelLocked ? "locked" : ""}`}>
-              <div class="circle"><Icon name="calendar" /></div>
-              <div class="grow">
-                {expirySet ? (
-                  <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.expiryEpochDay)}</div>
-                    <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(days!)}</div></>
-                ) : (
-                  <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
-                    <div class="small muted">Tocca per aprire il calendario</div></>
-                )}
-              </div>
-              {labelLocked
-                ? <span style={{ fontSize: 20 }} aria-label="Non modificabile">🔒</span>
-                : <input type="date" aria-label="Scadenza di etichetta" value={expirySet ? toIso(form.expiryEpochDay) : ""}
-                    onChange={(e) => { const v = e.currentTarget.value; if (v) setLabelExpiry(fromIso(v)); }} />}
-            </label>
-            {!labelLocked && (
-              <button class="btn tonal scan-date" onClick={() => setOverlay("date")} aria-label="Leggi la data dalla confezione" title="Leggi la data dalla confezione">
-                <Icon name="docScan" size={26} />
-              </button>
-            )}
-          </div>
-          {labelLocked ? (
-            <div class="small muted" style={{ margin: "6px 0 0 4px" }}>Con la confezione aperta la data di etichetta non si modifica</div>
-          ) : (
-            <div class="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-              {([["+3 giorni", (t: number) => addDays(t, 3)], ["+1 settimana", (t: number) => addDays(t, 7)], ["+2 settimane", (t: number) => addDays(t, 14)],
-                ["+1 mese", (t: number) => addMonths(t, 1)], ["+3 mesi", (t: number) => addMonths(t, 3)], ["+1 anno", (t: number) => addMonths(t, 12)]] as const).map(([l, f]) => (
-                <button class="chip" onClick={() => setLabelExpiry(f(todayEpochDay()))}>{l}</button>
-              ))}
-            </div>
-          )}
-          <label class={"opened-row" + (opened ? " on" : "")} style={{ marginTop: 14 }}>
-            <span style={{ fontSize: 22 }}>📦</span>
-            <div class="grow">
-              <div class="bold">Confezione aperta</div>
-              <div class="small muted">{opened ? `Aperta il ${formatShort(epochDayOfMillis(form.openedAt))}` : "Attivala quando apri il prodotto"}</div>
-            </div>
-            <input type="checkbox" class="switch" checked={opened} aria-label="Confezione aperta"
-              onChange={(e) => {
-                setOpenedClamped(false);
-                if (e.currentTarget.checked) {
-                  const orig = editing ? repo.get(id!) : undefined;
-                  if (orig && isOpened(orig)) {
-                    // riattivata: tornano i dati di apertura salvati
-                    update({ openedAt: orig.openedAt, openedExpiryEpochDay: orig.openedExpiryEpochDay || orig.expiryEpochDay });
-                    setOpenedSet(true);
-                  } else {
-                    // si propone la scadenza a confezione aperta, non la modifica dell'etichetta
-                    update({ openedAt: Date.now() });
-                    setOpenedSet(false);
-                    setOverlay("opened");
-                  }
-                } else { update({ openedAt: 0 }); setOpenedSet(false); }
-              }} />
-          </label>
-          {opened && (
-            <div class="opened-block scroll-target" ref={openedRef}>
-              <div class="date-label purple">Scadenza a confezione aperta *</div>
-              <label class={`expiry-box ${oSt ? "st-" + oSt : ""} ${errors && !openedSet ? "err" : ""}`}>
-                <div class="circle"><span style={{ fontSize: 22 }}>📦</span></div>
-                <div class="grow">
-                  {openedSet ? (
-                    <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.openedExpiryEpochDay)}</div>
-                      <div style={{ color: "var(--oc)", fontWeight: 600 }}>{daysLabel(oDays!)}</div></>
-                  ) : (
-                    <><div class="bold" style={errors ? { color: "var(--coral)" } : undefined}>Scegli la data</div>
-                      <div class="small muted">Tocca per aprire il calendario</div></>
-                  )}
-                </div>
-                <input type="date" aria-label="Scadenza a confezione aperta" value={openedSet ? toIso(form.openedExpiryEpochDay) : ""}
-                  onChange={(e) => { const v = e.currentTarget.value; if (v) setOpenedExpiry(fromIso(v)); }} />
-              </label>
-              {errors && !openedSet && <div class="field-err">Inserisci la scadenza a confezione aperta</div>}
-              {(openedClamped || openedTooLate) && (
-                <div class="small muted" style={{ margin: "6px 0 0 4px" }}>
-                  La scadenza a confezione aperta non può superare quella di etichetta{expirySet ? ` (${formatShort(form.expiryEpochDay)})` : ""}: vale la data di etichetta.
-                </div>
-              )}
-              <div class="small muted bold" style={{ margin: "10px 0 6px 4px" }}>Contando da oggi:</div>
-              <div class="row" style={{ flexWrap: "wrap", gap: 8 }}>
-                {OPENED_OPTIONS.map(([l, f]) => <button class="chip" onClick={() => setOpenedExpiry(f(todayEpochDay()))}>{l}</button>)}
-              </div>
-            </div>
-          )}
-          {editing && expirySet && (
-            <button class="text-btn row" style={{ gap: 6, marginTop: 8 }} onClick={() => openIcs([form], getState().prefs.leadDays)}>
-              <Icon name="bell" size={18} />Aggiungi promemoria al Calendario
-            </button>
-          )}
-        </section>
+        <ExpirySection form={form} lead={lead} errors={errors} expirySet={expirySet} openedSet={openedSet} openedClamped={openedClamped}
+          onLabel={setLabelExpiry} onOpened={setOpenedExpiry} onToggleOpened={toggleOpened} onScanDate={() => setOverlay("date")}
+          onReminder={editing ? () => openIcs([form], getState().prefs.leadDays) : undefined}
+          sectionRef={expiryRef} openedRef={openedRef} />
 
         <SimilarSection items={similar} lead={lead} editing={editing}
           onOpen={(pid) => leave(() => go(`#/edit/${encodeURIComponent(pid)}`))} />
