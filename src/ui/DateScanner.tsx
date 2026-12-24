@@ -6,7 +6,7 @@ import { CameraView, vibrate } from "./Camera";
 import { Icon } from "./Icon";
 
 /** Legge la data stampata sulla confezione con l'OCR (Tesseract, eseguito sul dispositivo). */
-export function DateScanner({ onResult, onClose }: { onResult: (epochDay: number) => void; onClose: () => void }) {
+export function DateScanner({ onResult, onClose, onBack, backLabel = "Indietro" }: { onResult: (epochDay: number) => void; onClose: () => void; onBack?: () => void; backLabel?: string }) {
   const worker = useRef<Worker | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -77,6 +77,7 @@ export function DateScanner({ onResult, onClose }: { onResult: (epochDay: number
         <div class="bottom">
           <div style={{ fontWeight: 600 }}>Inquadra la data stampata sulla confezione</div>
           <div class="small" style={{ opacity: .75, marginTop: 4 }}>es. 15/03/2027 · 15.03.27 · 15 MAR 2027 · 03/2027</div>
+          {onBack && <button class="btn tonal sm" style={{ marginTop: 14 }} onClick={onBack}><Icon name="back" />{backLabel}</button>}
         </div>
       )}
       {result && selected !== null && (

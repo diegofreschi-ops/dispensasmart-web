@@ -341,3 +341,5 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .guided-cal:disabled { opacity: .5; }
 .guided-date { width: 100%; height: 48px; border: 1px solid var(--outline-strong); border-radius: 14px; padding: 0 12px; box-sizing: border-box; background: var(--surface); }
 @media (prefers-color-scheme: dark) { .loc-tiles button.on { background: rgba(43,196,138,.18); color: #fff; } }
+.guided-nav { gap: 10px; } .guided-nav .btn { flex: 1.6; } .guided-nav .btn.outline { flex: 1; }
+.guided-nav .btn { white-space: nowrap; font-size: 15px; padding: 0 12px; } .guided-nav .btn.outline { flex: .8; }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
@@ -21,7 +21,9 @@ export function Home() {
   const [openedOnly, setOpenedOnly] = useState(false);
   const [sheet, setSheet] = useState<"add" | "sort" | "settings" | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [guidedScan, setGuidedScan] = useState(false);
+  // dall'inserimento guidato, "Indietro" sulla prima pagina riapre la scansione del codice
+  const [guidedScan, setGuidedScan] = useState(() => location.hash.includes("guidedscan=1"));
+  useEffect(() => { if (location.hash.includes("guidedscan=1")) history.replaceState(null, "", "#/"); }, []);
   const [searchScan, setSearchScan] = useState(false);
   const today = todayEpochDay();
   const lead = prefs.leadDays;
@@ -183,7 +185,8 @@ export function Home() {
         <BarcodeScanner
           title="Inserimento guidato"
           onClose={() => setGuidedScan(false)}
-          onManual={() => { setGuidedScan(false); go("#/new"); }}
+          manualLabel="Senza codice: inserisci i dati"
+          onManual={() => { setGuidedScan(false); go("#/guided"); }}
           onResult={(code) => { setGuidedScan(false); go("#/guided?barcode=" + encodeURIComponent(code)); }}
         />
       )}

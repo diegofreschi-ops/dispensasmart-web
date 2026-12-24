@@ -10,7 +10,7 @@ import { NutriScore } from "./Edit";
 import { Icon } from "./Icon";
 
 type Lookup =
-  | { kind: "loading" } | { kind: "found"; info: ProductInfo; fromHistory: boolean }
+  | { kind: "none" } | { kind: "loading" } | { kind: "found"; info: ProductInfo; fromHistory: boolean }
   | { kind: "notfound" } | { kind: "error"; message: string };
 
 const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
@@ -19,9 +19,9 @@ const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
  * Inserimento guidato, dopo la scansione del codice a barre:
  * 1) dati del prodotto, 2) quantità e posizione, 3) lettura della scadenza; confermata la data salva e chiude.
  */
-export function Guided({ barcode }: { barcode: string }) {
+export function Guided({ barcode = "" }: { barcode?: string }) {
   const [step, setStep] = useState(0);
-  const [lk, setLk] = useState<Lookup>({ kind: "loading" });
+  const [lk, setLk] = useState<Lookup>(barcode ? { kind: "loading" } : { kind: "none" });
   const [form, setForm] = useState<Product>(() => ({ ...emptyProduct(), barcode, location: "" }));
   const [showIngr, setShowIngr] = useState(false);
   const [calendar, setCalendar] = useState(false);
@@ -49,7 +49,7 @@ export function Guided({ barcode }: { barcode: string }) {
     if (r.kind === "found") { apply(r.info); setLk({ kind: "found", info: r.info, fromHistory: false }); }
     else setLk(r);
   }
-  useEffect(() => { search(); }, []);
+  useEffect(() => { if (barcode) search(); }, []);
 
   // Gesto/tasto "indietro": torna al passo precedente invece di uscire
   useEffect(() => {
@@ -68,15 +68,28 @@ export function Guided({ barcode }: { barcode: string }) {
     back();
   }
 
-  if (step === 2) return <DateScanner onResult={saveWith} onClose={() => setStep(1)} />;
+  if (step === 2) return <DateScanner onResult={saveWith} onClose={() => setStep(1)} onBack={() => setStep(1)} backLabel="Indietro: posizione" />;
 
-  const needsName = lk.kind === "notfound" || lk.kind === "error" || (lk.kind === "found" && !lk.info.name);
+  /** Dalla prima pagina, indietro torna alla scansione del codice. */
+  const toScanner = () => { setLeaveGuard(null); location.replace("#/?guidedscan=1"); };
+  const goBack = () => (step === 0 ? toScanner() : setStep(step - 1));
+
+  // caselle per i dati che la ricerca non ha trovato (tutte se manca il codice o il prodotto):
+  // dipendono dal risultato, non da quanto si scrive, così non spariscono mentre si compilano
+  const info = lk.kind === "found" ? lk.info : null;
+  const fields = lk.kind === "loading" ? [] : ([
+    ["Nome del prodotto *", "name"], ["Marca", "brand"], ["Formato (es. 500 g, 1 L)", "packageSize"], ["Descrizione", "description"],
+  ] as const).filter(([, k]) => !info?.[k]);
   const loc = form.location as LocationKey | "";
+  const next = () => {
+    setForm((f) => ({ ...f, name: f.name.trim(), brand: f.brand.trim(), packageSize: f.packageSize.trim(), description: f.description.trim() }));
+    setStep(1);
+  };
 
   return (
     <>
       <div class="topbar">
-        <button class="icon-btn" onClick={() => (step === 0 ? back() : setStep(step - 1))} aria-label="Indietro"><Icon name="back" /></button>
+        <button class="icon-btn" onClick={goBack} aria-label="Indietro"><Icon name="back" /></button>
         <h1>Inserimento guidato</h1>
       </div>
       <div class="steps">
@@ -92,9 +105,10 @@ export function Guided({ barcode }: { barcode: string }) {
 
       <div class="page">
         {step === 0 && (<>
-          <div class="guided-q">Ecco il prodotto che hai scansionato</div>
+          <div class="guided-q">{barcode ? "Ecco il prodotto che hai scansionato" : "Descrivi il prodotto"}</div>
           <section class="section">
-            <div class="small muted">Codice {barcode}</div>
+            {barcode ? <div class="small muted">Codice {barcode}</div>
+              : <div class="muted">Prodotto senza codice a barre: inserisci i dati qui sotto.</div>}
             {lk.kind === "loading" && <div class="row" style={{ padding: "20px 0", gap: 12 }}><div class="spinner" />Cerco il prodotto…</div>}
             {lk.kind === "found" && (
               <div class="found">
@@ -123,16 +137,21 @@ export function Guided({ barcode }: { barcode: string }) {
             {(lk.kind === "notfound" || lk.kind === "error") && (
               <div class="row" style={{ marginTop: 12, gap: 8 }}>
                 <span style={{ color: "var(--orange)" }}><Icon name={lk.kind === "notfound" ? "searchOff" : "cloudOff"} /></span>
-                <span class="grow">{lk.kind === "notfound" ? "Non ho trovato questo prodotto online." : "Non riesco a cercare il prodotto: controlla la connessione."}</span>
+                <span class="grow">{lk.kind === "notfound" ? "Non ho trovato questo prodotto online: inserisci i dati qui sotto." : "Non riesco a cercare il prodotto: controlla la connessione."}</span>
                 {lk.kind === "error" && <button class="text-btn" onClick={search}>Riprova</button>}
               </div>
             )}
-            {needsName && (
-              <label class="field" style={{ marginTop: 12 }}>
-                <span>Nome del prodotto *</span>
-                <input value={form.name} autoCapitalize="sentences" onInput={(e) => update({ name: e.currentTarget.value })} />
-              </label>
-            )}
+            {fields.length > 0 && (<>
+              {lk.kind === "found" && <div class="small muted bold" style={{ margin: "14px 0 2px" }}>Completa i dati mancanti</div>}
+              {fields.map(([label, key]) => (
+                <label class="field" style={{ marginTop: 10 }}>
+                  <span>{label}</span>
+                  {key === "description"
+                    ? <textarea rows={2} value={form[key]} autoCapitalize="sentences" onInput={(e) => update({ [key]: e.currentTarget.value })} />
+                    : <input value={form[key]} autoCapitalize="sentences" onInput={(e) => update({ [key]: e.currentTarget.value })} />}
+                </label>
+              ))}
+            </>)}
           </section>
         </>)}
 
@@ -162,12 +181,13 @@ export function Guided({ barcode }: { barcode: string }) {
       </div>
 
       <div class="bottom-bar"><div>
-        {step === 0
-          ? <button class="btn" disabled={lk.kind === "loading" || !form.name.trim()} onClick={() => { update({ name: form.name.trim() }); setStep(1); }}>Avanti<Icon name="forward" /></button>
-          : <>
-            <button class="btn" disabled={!loc} onClick={() => setStep(2)}><Icon name="docScan" />Avanti: leggi la scadenza</button>
-            <button class="text-btn guided-cal" disabled={!loc} onClick={() => setCalendar(true)}><Icon name="calendar" size={18} />Oppure scegli la data dal calendario</button>
-          </>}
+        <div class="row guided-nav">
+          <button class="btn outline" onClick={goBack}><Icon name="back" />Indietro</button>
+          {step === 0
+            ? <button class="btn" disabled={lk.kind === "loading" || !form.name.trim()} onClick={next}>Avanti<Icon name="forward" /></button>
+            : <button class="btn" disabled={!loc} onClick={() => setStep(2)}><Icon name="docScan" />Leggi la scadenza</button>}
+        </div>
+        {step === 1 && <button class="text-btn guided-cal" disabled={!loc} onClick={() => setCalendar(true)}><Icon name="calendar" size={18} />Oppure scegli la data dal calendario</button>}
       </div></div>
 
       {calendar && (
