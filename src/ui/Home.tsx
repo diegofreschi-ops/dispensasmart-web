@@ -3,7 +3,7 @@ import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, today
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
 import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
-import { repo, setPrefs, useStore, type SyncState } from "../lib/store";
+import { LIST_TEXT_LABELS, LIST_TEXT_SCALES, repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, go, ProductAvatar, Sheet, showSnack } from "./common";
 import { Icon, type IconName } from "./Icon";
@@ -129,7 +129,7 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} onDelete={() => remove(p)} />)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.listText] ?? 1} onDelete={() => remove(p)} />)}
           </>
         ))}
         {trashCount > 0 && (
@@ -167,7 +167,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.listText} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -218,7 +218,7 @@ function SyncChip({ sync }: { sync: SyncState }) {
   return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
 }
 
-function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; onDelete: () => void }) {
+function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; textScale?: number; onDelete: () => void }) {
   const days = daysLeft(p, today);
   const st = statusOf(days, lead);
   const l = LOCATIONS[locationOf(p.location)];
@@ -242,7 +242,7 @@ function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product;
     else { card.style.transform = ""; setTimeout(() => card.parentElement?.classList.remove("swiping"), 220); }
   };
   return (
-    <div class={"card-wrap" + (compact ? " compact" : "")}>
+    <div class={"card-wrap" + (compact ? " compact" : "")} style={{ "--ts": textScale }}>
       <div class="card-bg"><Icon name="delete" /></div>
       <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } go("#/edit/" + p.id); }}>
@@ -295,7 +295,7 @@ function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product;
 const compactDays = (d: number) =>
   d < -1 ? `Scaduto da ${-d} g` : d === -1 ? "Scaduto ieri" : d === 0 ? "Oggi" : d === 1 ? "Domani" : d > 999 ? "999+ g" : `${d} giorni`;
 
-function Settings({ lead, photos, compact, products, onClose }: { lead: number; photos: boolean; compact: boolean; products: Product[]; onClose: () => void }) {
+function Settings({ lead, photos, compact, listText, products, onClose }: { lead: number; photos: boolean; compact: boolean; listText: number; products: Product[]; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet onClose={onClose}>
@@ -308,6 +308,14 @@ function Settings({ lead, photos, compact, products, onClose }: { lead: number; 
       <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>
         {compact ? "Una riga per prodotto: ne vedi di più in una schermata." : "Schede ampie con tutti i dettagli."}
       </div>
+      <div class="bold small">Testo elenco</div>
+      <div class="segmented text-size" style={{ marginTop: 8 }}>
+        {LIST_TEXT_LABELS.map((l, i) => (
+          <button class={listText === i ? "on" : ""} aria-label={`Testo ${l.toLowerCase()}`} aria-pressed={listText === i}
+            onClick={() => setPrefs({ listText: i })}><span style={{ fontSize: 13 + 3 * i }}>A</span></button>
+        ))}
+      </div>
+      <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nell'elenco dei prodotti: {LIST_TEXT_LABELS[listText]?.toLowerCase()}.</div>
       <div class="bold small">Icona elenco</div>
       <div class="segmented" style={{ marginTop: 8 }}>
         <button class={!photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: false })}>🍎 Icona</button>

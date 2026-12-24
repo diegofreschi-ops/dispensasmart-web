@@ -6,7 +6,10 @@ export type SyncState = "local" | "synced" | "pending" | "offline" | { error: st
 
 /** listPhotos: nell'elenco la foto scaricata da internet (se c'è) al posto dell'icona */
 /** compactList: stile elenco compatto (una riga per prodotto); salvato nel telefono, resta dopo il riavvio */
-interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean }
+/** listText: dimensione del testo nell'elenco, indice in LIST_TEXT_SCALES (1 = normale) */
+interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean; listText: number }
+export const LIST_TEXT_SCALES = [0.85, 1, 1.15, 1.3];
+export const LIST_TEXT_LABELS = ["Piccolo", "Normale", "Grande", "Molto grande"];
 interface State {
   products: Product[] | null; sync: SyncState; prefs: Prefs; members: cloud.Member[];
   /** undefined = non ancora noto, null = nessun account email */
@@ -16,7 +19,7 @@ interface State {
 const LS_PRODUCTS = "ds.products";
 const LS_PREFS = "ds.prefs";
 
-const loadPrefs = (): Prefs => ({ leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, ...JSON.parse(localStorage.getItem(LS_PREFS) ?? "{}") });
+const loadPrefs = (): Prefs => ({ leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, listText: 1, ...JSON.parse(localStorage.getItem(LS_PREFS) ?? "{}") });
 // passa da fromData: i prodotti salvati da versioni precedenti ricevono i campi nuovi
 const loadLocal = (): Product[] => (JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]") as Product[]).map(({ id, ...d }) => fromData(id, d));
 const saveLocal = (list: Product[]) => localStorage.setItem(LS_PRODUCTS, JSON.stringify(list));
