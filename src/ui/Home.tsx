@@ -129,7 +129,7 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.listText] ?? 1} onDelete={() => remove(p)} />)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.textSize] ?? 1} onDelete={() => remove(p)} />)}
           </>
         ))}
         {trashCount > 0 && (
@@ -167,7 +167,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.listText} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.textSize} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -312,7 +312,7 @@ function Settings({ lead, photos, compact, listText, products, onClose }: { lead
       <div class="segmented text-size" style={{ marginTop: 8 }}>
         {LIST_TEXT_LABELS.map((l, i) => (
           <button class={listText === i ? "on" : ""} aria-label={`Testo ${l.toLowerCase()}`} aria-pressed={listText === i}
-            onClick={() => setPrefs({ listText: i })}><span style={{ fontSize: 13 + 3 * i }}>A</span></button>
+            onClick={() => setPrefs({ textSize: i })}><span style={{ fontSize: 11 + 3 * i }}>A</span></button>
         ))}
       </div>
       <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nell'elenco dei prodotti: {LIST_TEXT_LABELS[listText]?.toLowerCase()}.</div>
