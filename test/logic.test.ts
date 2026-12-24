@@ -231,3 +231,13 @@ describe("latte di conserve", () => {
     expect(iconText(suggestIcon("Piselli fini"))).toBe("🥫");
   });
 });
+
+describe("bottigliette", () => {
+  it("suggerisce le bottigliette solo per i nomi specifici", () => {
+    const m: Record<string, string> = {
+      "Aceto balsamico di Modena": "🍶:marrone", "Sciroppo di menta": "🍶:verde", "Olio di semi di girasole": "🍶:giallo",
+      "Aceto di mele": "🍶:chiaro", "Olio extravergine di oliva": "🍶", "Aceto": "🍶", "Sciroppo d'acero": "🍯",
+    };
+    for (const [n, e] of Object.entries(m)) expect(suggestIcon(n).emoji, n).toBe(e);
+  });
+});

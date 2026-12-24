@@ -23,6 +23,7 @@ export function FoodIconTile({ icon, size = 60 }: { icon: FoodIcon; size?: numbe
   return (
     <div class="food-icon" style={{ width: size, height: size, borderRadius: size * 0.28, background: dark ? "var(--surface-var)" : tint, fontSize: size * 0.5 }}>
       {icon.jarColor ? <JarGlyph color={icon.jarColor} size={size} />
+        : icon.bottleColor ? <BottleGlyph color={icon.bottleColor} size={size} />
         : icon.canColor ? <CanGlyph color={icon.canColor} size={size} />
         : icon.bagColor ? <BagGlyph color={icon.bagColor} seeds={!!icon.bagSeeds} size={size} /> : icon.emoji}
     </div>
@@ -41,6 +42,30 @@ export function JarGlyph({ color, size }: { color: string; size: number }) {
       <rect x="8" y="17" width="42" height="52" rx="9" fill="none" stroke="#90A4AE" stroke-width="2.6" />
       <rect x="10.4" y="1.4" width="37.2" height="14" rx="3.5" fill="#C79A2E" />
       {[19.7, 29, 38.3].map((x) => <line x1={x} y1="3.5" x2={x} y2="13.3" stroke="#9C7621" stroke-width="1.7" />)}
+    </svg>
+  );
+}
+
+const BOTTLE = "M22 9L36 9L36 19C36 24 50 25 50 34L50 60Q50 68 42 68L16 68Q8 68 8 60L8 34C8 25 22 24 22 19Z";
+/** Bottiglietta di vetro trasparente con tappo di sughero e contenuto colorato (come nell'app Android). */
+export function BottleGlyph({ color, size }: { color: string; size: number }) {
+  const clip = "bt" + color.slice(1);
+  return (
+    <svg width={size * 0.5} height={size * 0.72} viewBox="0 0 58 70" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block" }}>
+      <defs><clipPath id={clip}><path d={BOTTLE} /></clipPath></defs>
+      <path d={BOTTLE} fill="#E3F2FD" fill-opacity="0.5" />
+      <g clip-path={`url(#${clip})`}>
+        <rect x="0" y="33" width="58" height="40" fill={color} fill-opacity="0.88" />
+        <line x1="8" y1="33.5" x2="50" y2="33.5" stroke={shade(color, 0.4)} stroke-width="2" />
+        <rect x="42" y="20" width="10" height="50" fill="#000" fill-opacity="0.1" />
+      </g>
+      <line x1="14" y1="38" x2="14" y2="60" stroke="#fff" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round" />
+      <line x1="25.5" y1="11.5" x2="25.5" y2="18" stroke="#fff" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round" />
+      <path d={BOTTLE} fill="none" stroke="#90A4AE" stroke-width="2.2" stroke-linejoin="round" />
+      <rect x="20.5" y="8" width="17" height="4" rx="1.5" fill="#B0BEC5" />
+      <rect x="23" y="1.5" width="12" height="8" rx="2" fill="#C8A27A" stroke="#8D6E63" stroke-width="1.2" />
+      <circle cx="27" cy="4.5" r="0.9" fill="#8D6E63" fill-opacity="0.5" />
+      <circle cx="31.5" cy="6.5" r="0.9" fill="#8D6E63" fill-opacity="0.5" />
     </svg>
   );
 }

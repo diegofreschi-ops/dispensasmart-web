@@ -48,9 +48,10 @@ export const CATEGORIES: { key: FoodCategoryKey; label: string; tint: string }[]
   }
 ];
 /** Per i vasetti di vetro emoji è una chiave ("🫙:rosso") e jarColor il colore del contenuto. */
+/** Per le bottigliette di vetro trasparente la chiave è "🍶:rosso" e bottleColor il colore del contenuto. */
 /** Per le latte di conserve la chiave è "🥫:rosso" e canColor il colore dell'etichetta. */
 /** Per i sacchetti la chiave è "🛍:rosso" (tutto colorato) o "🛍:semi:giallo" (trasparente, con i semi da metà in giù). */
-export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string; bagColor?: string; bagSeeds?: boolean; canColor?: string }
+export interface FoodIcon { emoji: string; label: string; category: FoodCategoryKey; keywords: string[]; jarColor?: string; bagColor?: string; bagSeeds?: boolean; canColor?: string; bottleColor?: string }
 export const DEFAULT_ICON: FoodIcon = { emoji: "🍽️", label: "Generico", category: "PRONTI", keywords: [] };
 export const ICONS: FoodIcon[] = [
   {"emoji": "🥛", "label": "Latte e panna", "category": "LATTICINI", "keywords": ["latte", "panna", "besciamella", "milk", "bevanda vegetale", "bevanda di soia", "bevanda di avena", "drink avena"]},
@@ -140,6 +141,14 @@ export const ICONS: FoodIcon[] = [
   {"emoji": "🛍:semi:marrone", "label": "Semi marroni", "category": "DISPENSA", "keywords": ["lenticchie secche", "lenticchie di castelluccio", "fagioli borlotti", "borlotti secchi", "grano saraceno"], "bagColor": "#8D6E63", "bagSeeds": true},
   {"emoji": "🛍:semi:bianco", "label": "Semi bianchi", "category": "DISPENSA", "keywords": ["fagioli cannellini", "cannellini secchi", "fagioli bianchi", "ceci secchi"], "bagColor": "#EFE3C8", "bagSeeds": true},
   {"emoji": "🛍:semi:nero", "label": "Semi neri", "category": "DISPENSA", "keywords": ["fagioli neri", "riso venere", "lenticchie nere", "semi di chia"], "bagColor": "#424242", "bagSeeds": true},
+  {"emoji": "🍶:rosso", "label": "Bottiglietta rossa", "category": "DISPENSA", "keywords": ["sciroppo di amarena", "sciroppo di fragola", "sciroppo di lampone", "sciroppo di granatina", "aceto di vino rosso"], "bottleColor": "#D32F2F"},
+  {"emoji": "🍶:arancione", "label": "Bottiglietta arancione", "category": "DISPENSA", "keywords": ["sciroppo di arancia", "sciroppo di pesca", "sciroppo di albicocca"], "bottleColor": "#F57C00"},
+  {"emoji": "🍶:giallo", "label": "Bottiglietta gialla", "category": "DISPENSA", "keywords": ["olio di semi", "olio di girasole", "olio di arachidi", "olio di mais", "sciroppo di limone"], "bottleColor": "#FBC02D"},
+  {"emoji": "🍶:verde", "label": "Bottiglietta verde", "category": "DISPENSA", "keywords": ["sciroppo di menta", "olio al basilico", "olio al rosmarino"], "bottleColor": "#7CB342"},
+  {"emoji": "🍶:blu", "label": "Bottiglietta blu", "category": "DISPENSA", "keywords": ["sciroppo blu", "blue curacao"], "bottleColor": "#1E88E5"},
+  {"emoji": "🍶:viola", "label": "Bottiglietta viola", "category": "DISPENSA", "keywords": ["sciroppo di mirtillo", "sciroppo di more", "sciroppo di frutti di bosco", "sciroppo di ribes"], "bottleColor": "#8E24AA"},
+  {"emoji": "🍶:marrone", "label": "Bottiglietta marrone", "category": "DISPENSA", "keywords": ["aceto balsamico", "salsa di soia", "soia sauce", "salsa worcester", "sciroppo di caramello", "estratto di vaniglia"], "bottleColor": "#6D4C41"},
+  {"emoji": "🍶:chiaro", "label": "Bottiglietta chiara", "category": "DISPENSA", "keywords": ["aceto di vino bianco", "aceto bianco", "aceto di mele", "sciroppo di orzata", "sciroppo di zucchero", "acqua di rose", "acqua di fiori d'arancio"], "bottleColor": "#E6EEF0"},
   {"emoji": "🍶", "label": "Olio, aceto e salse", "category": "DISPENSA", "keywords": ["olio", "aceto", "ketchup", "senape", "salsa", "salse", "dressing", "soia sauce", "salsa di soia", "glassa"]},
   {"emoji": "🧂", "label": "Sale, spezie e zucchero", "category": "DISPENSA", "keywords": ["sale", "spezi", "pepe", "zucchero", "dado", "brodo granulare", "origano", "rosmarino", "basilico", "curry", "paprika", "cannella", "noce moscata", "vanillin", "dolcificante", "bicarbonato"]},
   {"emoji": "☕", "label": "Caffè e tè", "category": "BEVANDE", "keywords": ["caffe", "caffè", "capsul", "cialde", "orzo", "the ", "tè", "te verde", "tisan", "camomill", "infuso", "ginseng", "coffee", "tea"]},
