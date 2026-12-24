@@ -194,9 +194,10 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
       </div>
 
       <div class="page">
-        {lastEdit && (
+        {editing && form.addedAt > 0 && (
           <div class="tiny muted" style={{ marginLeft: 8 }}>
-            Ultima modifica di {lastEdit.updatedBy} · {formatShort(Math.floor((lastEdit.updatedAt - new Date().getTimezoneOffset() * 60000) / 86400000))}
+            Inserito il {formatShort(epochDayOfMillis(form.addedAt))}
+            {lastEdit && <div style={{ marginTop: 2 }}>Ultima modifica di {lastEdit.updatedBy} · {formatShort(epochDayOfMillis(lastEdit.updatedAt))}</div>}
           </div>
         )}
 

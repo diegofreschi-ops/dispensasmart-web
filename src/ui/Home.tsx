@@ -259,15 +259,19 @@ function ProductCard({ p, lead, today, photo, compact, onDelete }: { p: Product;
           <div style={{ marginTop: 6 }}>
             <span class="pill">{l.emoji} {l.label}</span>
           </div>
-          <div class={"status-text" + (days <= lead ? " alert" : " muted")}>{daysLabel(days)} · <span class="nowrap">{formatShort(effectiveExpiry(p))}</span></div>
           {isOpened(p) && <div class="opened-tag">📦 Aperta · etichetta {formatShort(p.expiryEpochDay)}</div>}
+          {p.addedAt > 0 && <div class="added-on">Inserito il {formatShort(epochDayOfMillis(p.addedAt))}</div>}
         </div>
         {/* quantità nel quadratino, accanto ai giorni residui (solo se più di una) */}
         {p.quantity > 1 && <span class="compact-qty card-qty" aria-label={`Quantità ${p.quantity}`}><small>×</small>{p.quantity}</span>}
-        <div class="badge">
-          {days < 0 ? <><Icon name="warning" size={20} />scaduto</>
-            : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
-            : <><b>{days > 999 ? "999+" : days}</b>{days === 1 ? "giorno" : "giorni"}</>}
+        {/* giorni nel riquadro e, sotto, la data di scadenza */}
+        <div class="badge-col">
+          <div class="badge">
+            {days < 0 ? <><b style={-days > 99 ? { fontSize: 18 } : undefined}>−{-days > 999 ? "999+" : -days}</b>{days === -1 ? "giorno fa" : "giorni fa"}</>
+              : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
+              : <><b>{days > 999 ? "999+" : days}</b>{days === 1 ? "giorno" : "giorni"}</>}
+          </div>
+          <div class="badge-date">{formatShort(effectiveExpiry(p))}</div>
         </div>
         </>)}
       </button>
