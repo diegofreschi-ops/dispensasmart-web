@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { fromIso, toIso, todayEpochDay } from "../lib/dates";
-import { suggestIcon } from "../lib/foodIcons";
+import { findIcon, iconSuggestions, suggestIcon } from "../lib/foodIcons";
 import { emptyProduct, LOCATIONS, type LocationKey, type Product } from "../lib/model";
-import { lookup, webSearchUrl, type ProductInfo } from "../lib/off";
+import { lookup, type ProductInfo } from "../lib/off";
 import { repo } from "../lib/store";
-import { back, Dialog, FoodIconTile, setLeaveGuard, showSnack } from "./common";
+import { BarcodeScanner } from "./BarcodeScanner";
+import { back, Dialog, IconPicker, setLeaveGuard, showSnack } from "./common";
 import { DateScanner } from "./DateScanner";
-import { NutriScore } from "./Edit";
 import { Icon } from "./Icon";
-
-type Lookup =
-  | { kind: "none" } | { kind: "loading" } | { kind: "found"; info: ProductInfo; fromHistory: boolean }
-  | { kind: "notfound" } | { kind: "error"; message: string };
+import { BarcodeSection, ProductSection, type LookupState } from "./ProductSections";
 
 const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
 
@@ -21,31 +18,44 @@ const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
  */
 export function Guided({ barcode = "" }: { barcode?: string }) {
   const [step, setStep] = useState(0);
-  const [lk, setLk] = useState<Lookup>(barcode ? { kind: "loading" } : { kind: "none" });
+  const [lk, setLk] = useState<LookupState>(barcode ? { kind: "loading" } : { kind: "idle" });
   const [form, setForm] = useState<Product>(() => ({ ...emptyProduct(), barcode, location: "" }));
-  const [showIngr, setShowIngr] = useState(false);
+  const [overlay, setOverlay] = useState<"barcode" | "icon" | null>(null);
+  const [iconManual, setIconManual] = useState(false);
+  const iconManualRef = useRef(false);
+  iconManualRef.current = iconManual;
+  const lookupSeq = useRef(0);
   const [calendar, setCalendar] = useState(false);
   const [calDate, setCalDate] = useState(() => toIso(todayEpochDay() + 7));
   const update = (patch: Partial<Product>) => setForm((f) => ({ ...f, ...patch }));
   const stepRef = useRef(step);
   stepRef.current = step;
 
-  async function search() {
+  async function search(code = form.barcode) {
+    code = code.trim();
+    if (!code) return;
+    const seq = ++lookupSeq.current;
     setLk({ kind: "loading" });
-    const known = await repo.findByBarcode(barcode);
-    const apply = (i: ProductInfo) => setForm((f) => ({
-      ...f, name: i.name || f.name, brand: i.brand, description: i.description, ingredients: i.ingredients,
-      nutriscore: i.nutriscore, packageSize: i.packageSize, imageUrl: i.imageUrl,
-    }));
+    const known = await repo.findByBarcode(code);
+    if (seq !== lookupSeq.current) return;
+    const apply = (i: ProductInfo) => setForm((f) => {
+      const next = {
+        ...f, name: i.name || f.name, brand: i.brand || f.brand, description: i.description || f.description, ingredients: i.ingredients,
+        nutriscore: i.nutriscore, packageSize: i.packageSize || f.packageSize, imageUrl: i.imageUrl,
+      };
+      if (!iconManualRef.current && next.name) next.icon = suggestIcon(next.name, next.description).emoji;
+      return next;
+    });
     if (known) {
       // la posizione di un nuovo prodotto la sceglie l'utente
       const info: ProductInfo = {
-        barcode, name: known.name, brand: known.brand, description: known.description, ingredients: known.ingredients,
+        barcode: code, name: known.name, brand: known.brand, description: known.description, ingredients: known.ingredients,
         nutriscore: known.nutriscore, packageSize: known.packageSize, imageUrl: known.imageUrl,
       };
       apply(info); setLk({ kind: "found", info, fromHistory: true }); return;
     }
-    const r = await lookup(barcode);
+    const r = await lookup(code);
+    if (seq !== lookupSeq.current) return;
     if (r.kind === "found") { apply(r.info); setLk({ kind: "found", info: r.info, fromHistory: false }); }
     else setLk(r);
   }
@@ -61,7 +71,7 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
     const name = form.name.trim();
     repo.upsert({
       ...form, name, expiryEpochDay: expiry, openedExpiryEpochDay: expiry,
-      addedAt: Date.now(), icon: suggestIcon(name, form.description).emoji,
+      addedAt: Date.now(), barcode: form.barcode.trim(), icon: iconManual ? form.icon : suggestIcon(name, form.description).emoji,
     });
     showSnack(`Salvato: ${name}`);
     setLeaveGuard(null);
@@ -74,14 +84,12 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
   const toScanner = () => { setLeaveGuard(null); location.replace("#/?guidedscan=1"); };
   const goBack = () => (step === 0 ? toScanner() : setStep(step - 1));
 
-  // caselle per i dati che la ricerca non ha trovato (tutte se manca il codice o il prodotto):
-  // dipendono dal risultato, non da quanto si scrive, così non spariscono mentre si compilano
-  const info = lk.kind === "found" ? lk.info : null;
-  const fields = lk.kind === "loading" ? [] : ([
-    ["Nome del prodotto *", "name"], ["Marca", "brand"], ["Formato (es. 500 g, 1 L)", "packageSize"], ["Descrizione", "description"],
-  ] as const).filter(([, k]) => !info?.[k]);
+  const suggested = suggestIcon(form.name, form.description);
+  const shown = form.icon ? findIcon(form.icon) : suggested;
+  const suggestNow = () => { if (!iconManual && form.name.trim()) update({ icon: suggestIcon(form.name, form.description).emoji }); };
   const loc = form.location as LocationKey | "";
   const next = () => {
+    suggestNow();
     setForm((f) => ({ ...f, name: f.name.trim(), brand: f.brand.trim(), packageSize: f.packageSize.trim(), description: f.description.trim() }));
     setStep(1);
   };
@@ -105,54 +113,11 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
 
       <div class="page">
         {step === 0 && (<>
-          <div class="guided-q">{barcode ? "Ecco il prodotto che hai scansionato" : "Descrivi il prodotto"}</div>
-          <section class="section">
-            {barcode ? <div class="small muted">Codice {barcode}</div>
-              : <div class="muted">Prodotto senza codice a barre: inserisci i dati qui sotto.</div>}
-            {lk.kind === "loading" && <div class="row" style={{ padding: "20px 0", gap: 12 }}><div class="spinner" />Cerco il prodotto…</div>}
-            {lk.kind === "found" && (
-              <div class="found">
-                <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: 14 }}>
-                  <Icon name={lk.fromHistory ? "history" : "check"} size={18} />
-                  <span class="grow">{lk.fromHistory ? "Dati dal tuo archivio" : "Trovato su Open Food Facts"}</span>
-                  <a class="text-btn row" style={{ gap: 4, textDecoration: "none" }} href={webSearchUrl(barcode, form.name)} target="_blank" rel="noopener"><Icon name="web" size={16} />Web</a>
-                </div>
-                <div class="row" style={{ alignItems: "flex-start", marginTop: 6, gap: 12 }}>
-                  {lk.info.imageUrl ? <img class="thumb" src={lk.info.imageUrl} alt="" /> : <FoodIconTile icon={suggestIcon(lk.info.name, lk.info.description)} size={84} />}
-                  <div class="grow">
-                    <div class="bold">{lk.info.name}</div>
-                    <div class="small muted">{[lk.info.brand, lk.info.packageSize].filter(Boolean).join(" · ")}</div>
-                    {lk.info.description && lk.info.description !== lk.info.name && <div class="small" style={{ marginTop: 4 }}>{lk.info.description}</div>}
-                    {lk.info.nutriscore && <NutriScore grade={lk.info.nutriscore} />}
-                  </div>
-                </div>
-                {lk.info.ingredients && (<>
-                  <button class="text-btn row" style={{ gap: 2, paddingLeft: 0 }} onClick={() => setShowIngr(!showIngr)}>
-                    Ingredienti<Icon name={showIngr ? "collapse" : "expand"} />
-                  </button>
-                  {showIngr && <div class="small">{lk.info.ingredients}</div>}
-                </>)}
-              </div>
-            )}
-            {(lk.kind === "notfound" || lk.kind === "error") && (
-              <div class="row" style={{ marginTop: 12, gap: 8 }}>
-                <span style={{ color: "var(--orange)" }}><Icon name={lk.kind === "notfound" ? "searchOff" : "cloudOff"} /></span>
-                <span class="grow">{lk.kind === "notfound" ? "Non ho trovato questo prodotto online: inserisci i dati qui sotto." : "Non riesco a cercare il prodotto: controlla la connessione."}</span>
-                {lk.kind === "error" && <button class="text-btn" onClick={search}>Riprova</button>}
-              </div>
-            )}
-            {fields.length > 0 && (<>
-              {lk.kind === "found" && <div class="small muted bold" style={{ margin: "14px 0 2px" }}>Completa i dati mancanti</div>}
-              {fields.map(([label, key]) => (
-                <label class="field" style={{ marginTop: 10 }}>
-                  <span>{label}</span>
-                  {key === "description"
-                    ? <textarea rows={2} value={form[key]} autoCapitalize="sentences" onInput={(e) => update({ [key]: e.currentTarget.value })} />
-                    : <input value={form[key]} autoCapitalize="sentences" onInput={(e) => update({ [key]: e.currentTarget.value })} />}
-                </label>
-              ))}
-            </>)}
-          </section>
+          {/* stessa pagina del modulo: codice a barre con il risultato della ricerca e dati del prodotto */}
+          <BarcodeSection barcode={form.barcode} name={form.name} lk={lk} onBarcode={(b) => update({ barcode: b })}
+            onSearch={() => search()} onScan={() => setOverlay("barcode")} />
+          <ProductSection form={form} update={update} shown={shown} iconManual={iconManual} error={false}
+            onPickIcon={() => setOverlay("icon")} onSuggest={suggestNow} />
         </>)}
 
         {step === 1 && (<>
@@ -190,6 +155,13 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
         {step === 1 && <button class="text-btn guided-cal" disabled={!loc} onClick={() => setCalendar(true)}><Icon name="calendar" size={18} />Oppure scegli la data dal calendario</button>}
       </div></div>
 
+      {overlay === "barcode" && (
+        <BarcodeScanner onClose={() => setOverlay(null)} onResult={(code) => { setOverlay(null); update({ barcode: code }); search(code); }} />
+      )}
+      {overlay === "icon" && (
+        <IconPicker current={shown.emoji} suggested={suggested} suggestions={iconSuggestions(form.name, form.description)} onClose={() => setOverlay(null)}
+          onPick={(i) => { update({ icon: i.emoji }); setIconManual(i.emoji !== suggested.emoji); setOverlay(null); }} />
+      )}
       {calendar && (
         <Dialog onClose={() => setCalendar(false)}>
           <h3>Data di scadenza</h3>
