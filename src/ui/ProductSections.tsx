@@ -17,7 +17,6 @@ export type LookupState =
 export function BarcodeSection({ barcode, name, lk, onBarcode, onSearch, onScan }: {
   barcode: string; name: string; lk: LookupState; onBarcode: (b: string) => void; onSearch: () => void; onScan: () => void;
 }) {
-  const [showIngr, setShowIngr] = useState(false);
   return (
     <section class="section">
       <h2><Icon name="scan" />Codice a barre</h2>
@@ -31,32 +30,7 @@ export function BarcodeSection({ barcode, name, lk, onBarcode, onSearch, onScan 
         <button class="btn orange-tonal" style={{ width: 56, height: 52, padding: 0 }} onClick={onScan} aria-label="Scansiona"><Icon name="scan" /></button>
       </div>
       {lk.kind === "loading" && <div class="row" style={{ marginTop: 12 }}><div class="spinner" />Cerco il prodotto online…</div>}
-      {lk.kind === "found" && (
-        <div class="found">
-          <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: 14 }}>
-            <Icon name={lk.fromHistory ? "history" : "check"} size={18} />
-            <span class="grow">{lk.fromHistory ? "Dati dal tuo archivio" : "Trovato su Open Food Facts"}</span>
-            <a class="text-btn row" style={{ gap: 4, textDecoration: "none" }} href={webSearchUrl(barcode, name)} target="_blank" rel="noopener"><Icon name="web" size={16} />Web</a>
-          </div>
-          <div class="row" style={{ alignItems: "flex-start", marginTop: 6, gap: 12 }}>
-            {lk.info.imageUrl ? <img class="thumb" src={lk.info.imageUrl} alt="" /> : <FoodIconTile icon={suggestIcon(lk.info.name, lk.info.description)} size={84} />}
-            <div class="grow">
-              <div class="bold">{lk.info.name}</div>
-              <div class="small muted">{[lk.info.brand, lk.info.packageSize].filter(Boolean).join(" · ")}</div>
-              {lk.info.description && lk.info.description !== lk.info.name && <div class="small" style={{ marginTop: 4 }}>{lk.info.description}</div>}
-              {lk.info.nutriscore && <NutriScore grade={lk.info.nutriscore} />}
-            </div>
-          </div>
-          {lk.info.ingredients && (
-            <>
-              <button class="text-btn row" style={{ gap: 2, paddingLeft: 0 }} onClick={() => setShowIngr(!showIngr)}>
-                Ingredienti<Icon name={showIngr ? "collapse" : "expand"} />
-              </button>
-              {showIngr && <div class="small">{lk.info.ingredients}</div>}
-            </>
-          )}
-        </div>
-      )}
+      {lk.kind === "found" && <FoundCard info={lk.info} fromHistory={lk.fromHistory} webUrl={webSearchUrl(barcode, name)} />}
       {(lk.kind === "notfound" || lk.kind === "error") && (
         <div class="notice">
           <div class="row bold"><span style={{ color: "var(--orange)" }}><Icon name={lk.kind === "notfound" ? "searchOff" : "cloudOff"} /></span>
@@ -219,5 +193,36 @@ export function ExpirySection({ form, lead, errors, expirySet, openedSet, opened
         </button>
       )}
     </section>
+  );
+}
+
+/** Scheda del prodotto trovata con il codice a barre (Open Food Facts o archivio). */
+export function FoundCard({ info, fromHistory, webUrl }: { info: ProductInfo; fromHistory?: boolean; webUrl: string }) {
+  const [showIngr, setShowIngr] = useState(false);
+  return (
+    <div class="found">
+      <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: 14 }}>
+        <Icon name={fromHistory ? "history" : "check"} size={18} />
+        <span class="grow">{fromHistory ? "Dati dal tuo archivio" : "Trovato su Open Food Facts"}</span>
+        <a class="text-btn row" style={{ gap: 4, textDecoration: "none" }} href={webUrl} target="_blank" rel="noopener"><Icon name="web" size={16} />Web</a>
+      </div>
+      <div class="row" style={{ alignItems: "flex-start", marginTop: 6, gap: 12 }}>
+        {info.imageUrl ? <img class="thumb" src={info.imageUrl} alt="" /> : <FoodIconTile icon={suggestIcon(info.name, info.description)} size={84} />}
+        <div class="grow">
+          <div class="bold">{info.name}</div>
+          <div class="small muted">{[info.brand, info.packageSize].filter(Boolean).join(" · ")}</div>
+          {info.description && info.description !== info.name && <div class="small" style={{ marginTop: 4 }}>{info.description}</div>}
+          {info.nutriscore && <NutriScore grade={info.nutriscore} />}
+        </div>
+      </div>
+      {info.ingredients && (
+        <>
+          <button class="text-btn row" style={{ gap: 2, paddingLeft: 0 }} onClick={() => setShowIngr(!showIngr)}>
+            Ingredienti<Icon name={showIngr ? "collapse" : "expand"} />
+          </button>
+          {showIngr && <div class="small">{info.ingredients}</div>}
+        </>
+      )}
+    </div>
   );
 }

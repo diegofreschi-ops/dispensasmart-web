@@ -6,12 +6,16 @@ import { repo, useStore } from "../lib/store";
 import { back, Dialog, go, ProductAvatar, showSnack } from "./common";
 import { Icon } from "./Icon";
 import { OpenedProposal } from "./OpenedProposal";
-import { NutriScore } from "./ProductSections";
+import { FoundCard, NutriScore } from "./ProductSections";
+import { lookup, webSearchUrl, type Lookup } from "../lib/off";
 
 const KEY = "ds.viewList";
 /** Prodotti visibili in elenco, nell'ordine mostrato: nel riepilogo si scorre tra questi. */
 export function setViewList(ids: string[]) { sessionStorage.setItem(KEY, JSON.stringify(ids)); }
 const viewList = (): string[] => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
+
+// dati del codice a barre recuperati dal web, una sola volta per codice
+const webCache = new Map<string, Lookup | "loading">();
 
 const day = (ms: number) => formatShort(epochDayOfMillis(ms));
 
@@ -26,6 +30,7 @@ export function View({ id }: { id: string }) {
   const pages = ids.map((i) => byId.get(i)).filter((p): p is Product => !!p);
   const [curId, setCurId] = useState(id);
   const [overlay, setOverlay] = useState<"open" | "delete" | null>(null);
+  const [, setTick] = useState(0);
   const idx = Math.max(0, pages.findIndex((p) => p.id === curId));
   const p = pages[idx];
 
@@ -39,6 +44,12 @@ export function View({ id }: { id: string }) {
       if (next) setCurId(next);
     }
   });
+  useEffect(() => {
+    const code = p?.barcode;
+    if (!code || webCache.has(code)) return;
+    webCache.set(code, "loading");
+    lookup(code).then((r) => { webCache.set(code, r); setTick((t) => t + 1); });
+  }, [p?.barcode]);
   useEffect(() => { history.replaceState(null, "", "#/view/" + encodeURIComponent(curId)); }, [curId]);
 
   // Scorrimento orizzontale con il dito: la pagina segue il dito, oltre un quarto cambia prodotto
@@ -98,6 +109,7 @@ export function View({ id }: { id: string }) {
           <h1>Prodotto</h1>
           {pages.length > 1 && <div class="small muted">{idx + 1} di {pages.length} · scorri per gli altri</div>}
         </div>
+        <button class="icon-btn danger-icon" onClick={() => setOverlay("delete")} aria-label="Elimina"><Icon name="delete" /></button>
         <button class="icon-btn" onClick={() => go("#/edit/" + p.id)} aria-label="Modifica"><Icon name="edit" /></button>
       </div>
 
@@ -138,6 +150,26 @@ export function View({ id }: { id: string }) {
             </section>
           )}
 
+          {p.barcode && (() => {
+            const w = webCache.get(p.barcode);
+            const url = webSearchUrl(p.barcode, w && w !== "loading" && w.kind === "found" ? w.info.name : "");
+            return (
+              <section class="section">
+                <h2><Icon name="web" />Dal codice a barre</h2>
+                {(!w || w === "loading") && <div class="row"><div class="spinner" />Cerco i dati online…</div>}
+                {w && w !== "loading" && w.kind === "found" && <FoundCard info={w.info} webUrl={url} />}
+                {w && w !== "loading" && w.kind !== "found" && (
+                  <div class="row">
+                    <span class="grow muted">{w.kind === "error" ? `Dati online non disponibili: ${w.message}` : `Nessuna scheda online per il codice ${p.barcode}`}</span>
+                    <a class="text-btn" href={url} target="_blank" rel="noopener">Cerca sul web</a>
+                  </div>
+                )}
+              </section>
+            );
+          })()}
+
+          {!opened && <button class="btn outline purple-btn" onClick={() => setOverlay("open")}>📦 Segna come aperta</button>}
+
           <div class="small muted" style={{ padding: "0 8px" }}>
             Inserito il {day(p.addedAt)}<br />
             Ultima modifica{p.updatedBy ? ` di ${p.updatedBy}` : ""} · {day(p.updatedAt)}
@@ -145,13 +177,12 @@ export function View({ id }: { id: string }) {
         </div>
       </div>
 
-      <div class="bottom-bar"><div>
-        <div class="row view-actions">
-          {!opened && <button class="btn outline purple-btn" onClick={() => setOverlay("open")}>📦 Segna come aperta</button>}
-          <button class="btn outline danger-outline" onClick={() => setOverlay("delete")}><Icon name="delete" size={20} />Elimina</button>
-        </div>
-        <button class="btn" style={{ marginTop: 8 }} onClick={() => go("#/edit/" + p.id)}><Icon name="edit" />Modifica</button>
-      </div></div>
+      {pages.length > 1 && (
+        <div class="bottom-bar"><div class="row view-nav">
+          <button class="btn outline" disabled={idx === 0} onClick={() => goTo(-1)} aria-label="Prodotto precedente"><Icon name="back" />Precedente</button>
+          <button class="btn outline" disabled={idx === pages.length - 1} onClick={() => goTo(1)} aria-label="Prodotto successivo">Successivo<Icon name="forward" /></button>
+        </div></div>
+      )}
 
       {overlay === "open" && (
         <OpenedProposal label={p.expiryEpochDay}

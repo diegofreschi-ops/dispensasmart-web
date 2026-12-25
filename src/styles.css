@@ -350,7 +350,7 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .card-wrap:not(.compact) .card .name.ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 /* Riepilogo del prodotto in sola lettura, con scorrimento tra i prodotti */
 .view-swipe { touch-action: pan-y; overflow-x: hidden; }
-.view-page { padding-left: 12px; padding-right: 12px; padding-bottom: calc(var(--safe-bottom) + 150px); will-change: transform; }
+.view-page { padding-left: 12px; padding-right: 12px; padding-bottom: calc(var(--safe-bottom) + 96px); will-change: transform; }
 .view-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
 .view-name { font-size: 24px; font-weight: 800; margin-top: 10px; }
 .view-days { width: 100%; margin-top: 12px; border-radius: 18px; padding: 12px 16px; background: var(--cc); color: var(--oc); }
@@ -358,5 +358,6 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .view-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 7px 0; }
 .view-row b { text-align: right; font-weight: 600; }
 .view-block { padding: 7px 0; } .view-block .muted { margin-bottom: 2px; }
-.view-actions { gap: 10px; } .view-actions .btn { flex: 1; height: 48px; font-size: 15px; white-space: nowrap; }
+.view-nav { gap: 10px; } .view-nav .btn { flex: 1; height: 50px; } .view-nav .btn:disabled { opacity: .4; }
+.topbar .danger-icon { color: var(--coral); }
 .btn.outline.purple-btn { color: #7E57C2; } .btn.outline.danger-outline { color: var(--coral); }
