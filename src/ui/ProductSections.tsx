@@ -129,7 +129,7 @@ export function ExpirySection({ form, lead, errors, expirySet, openedSet, opened
             )}
           </div>
           {labelLocked
-            ? <span style={{ fontSize: 20 }} aria-label="Non modificabile">🔒</span>
+            ? <span style={{ fontSize: "calc(20px * var(--ts, 1))" }} aria-label="Non modificabile">🔒</span>
             : <input type="date" aria-label="Scadenza di etichetta" value={expirySet ? toIso(form.expiryEpochDay) : ""}
                 onChange={(e) => { const v = e.currentTarget.value; if (v) onLabel(fromIso(v)); }} />}
         </label>
@@ -150,7 +150,7 @@ export function ExpirySection({ form, lead, errors, expirySet, openedSet, opened
         </div>
       )}
       <label class={"opened-row" + (opened ? " on" : "")} style={{ marginTop: 14 }}>
-        <span style={{ fontSize: 22 }}>📦</span>
+        <span style={{ fontSize: "calc(22px * var(--ts, 1))" }}>📦</span>
         <div class="grow">
           <div class="bold">Confezione aperta</div>
           <div class="small muted">{opened ? `Aperta il ${formatShort(epochDayOfMillis(form.openedAt))}` : "Attivala quando apri il prodotto"}</div>
@@ -162,7 +162,7 @@ export function ExpirySection({ form, lead, errors, expirySet, openedSet, opened
         <div class="opened-block scroll-target" ref={openedRef}>
           <div class="date-label purple">Scadenza a confezione aperta *</div>
           <label class={`expiry-box ${oSt ? "st-" + oSt : ""} ${errors && !openedSet ? "err" : ""}`}>
-            <div class="circle"><span style={{ fontSize: 22 }}>📦</span></div>
+            <div class="circle"><span style={{ fontSize: "calc(22px * var(--ts, 1))" }}>📦</span></div>
             <div class="grow">
               {openedSet ? (
                 <><div class="bold" style={{ color: "var(--oc)" }}>{formatLong(form.openedExpiryEpochDay)}</div>
@@ -201,7 +201,7 @@ export function FoundCard({ info, fromHistory, webUrl }: { info: ProductInfo; fr
   const [showIngr, setShowIngr] = useState(false);
   return (
     <div class="found">
-      <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: 14 }}>
+      <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: "calc(14px * var(--ts, 1))" }}>
         <Icon name={fromHistory ? "history" : "check"} size={18} />
         <span class="grow">{fromHistory ? "Dati dal tuo archivio" : "Trovato su Open Food Facts"}</span>
         <a class="text-btn row" style={{ gap: 4, textDecoration: "none" }} href={webUrl} target="_blank" rel="noopener"><Icon name="web" size={16} />Web</a>

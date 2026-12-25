@@ -14,7 +14,7 @@ export function OpenedProposal({ label, onAccept, onLater }: { label: number | n
   const pick = (v: string) => { if (v) setChosen(Math.max(t, fromIso(v))); };
   return (
     <Dialog onClose={onLater}>
-      <div style={{ textAlign: "center", fontSize: 30 }}>📦</div>
+      <div style={{ textAlign: "center", fontSize: "calc(30px * var(--ts, 1))" }}>📦</div>
       <h2 style={{ textAlign: "center" }}>Scadenza a confezione aperta</h2>
       <div class="muted">Una volta aperto, entro quando va consumato? La data si calcola da oggi, {formatShort(t)}.</div>
       <div class="row" style={{ flexWrap: "wrap", gap: 8, margin: "14px 0 12px" }}>
@@ -26,7 +26,7 @@ export function OpenedProposal({ label, onAccept, onLater }: { label: number | n
       </div>
       <label class="opened-result date-chip">
         <input type="date" aria-label="Scadenza a confezione aperta" min={toIso(t)} value={toIso(chosen)} onChange={(e) => pick(e.currentTarget.value)} />
-        <div class="grow"><div class="tiny muted bold">Scadenza a confezione aperta</div><div class="bold" style={{ fontSize: 18 }}>{formatShort(result)}</div></div>
+        <div class="grow"><div class="tiny muted bold">Scadenza a confezione aperta</div><div class="bold" style={{ fontSize: "calc(18px * var(--ts, 1))" }}>{formatShort(result)}</div></div>
         <div class="small bold">{daysLabel(result - t)}</div>
       </label>
       {label !== null && (

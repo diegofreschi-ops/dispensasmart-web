@@ -179,7 +179,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.textSize} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.textSize} uiText={prefs.uiTextSize} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -307,8 +307,8 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, askFirst =
         {/* giorni nel riquadro e, sotto, la data di scadenza */}
         <div class="badge-col">
           <div class="badge">
-            {days < 0 ? <><b style={-days > 99 ? { fontSize: 18 } : undefined}>−{-days > 999 ? "999+" : -days}</b>{days === -1 ? "giorno fa" : "giorni fa"}</>
-              : days === 0 ? <><b style={{ fontSize: 17 }}>OGGI</b>scade</>
+            {days < 0 ? <><b style={-days > 99 ? { fontSize: "calc(18px * var(--ts, 1))" } : undefined}>−{-days > 999 ? "999+" : -days}</b>{days === -1 ? "giorno fa" : "giorni fa"}</>
+              : days === 0 ? <><b style={{ fontSize: "calc(17px * var(--ts, 1))" }}>OGGI</b>scade</>
               : <><b>{days > 999 ? "999+" : days}</b>{days === 1 ? "giorno" : "giorni"}</>}
           </div>
           <div class="badge-date">{formatShort(effectiveExpiry(p))}</div>
@@ -323,7 +323,7 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, askFirst =
 const compactDays = (d: number) =>
   d < -1 ? `Scaduto da ${-d} g` : d === -1 ? "Scaduto ieri" : d === 0 ? "Oggi" : d === 1 ? "Domani" : d > 999 ? "999+ g" : `${d} giorni`;
 
-function Settings({ lead, photos, compact, listText, products, onClose }: { lead: number; photos: boolean; compact: boolean; listText: number; products: Product[]; onClose: () => void }) {
+function Settings({ lead, photos, compact, listText, uiText, products, onClose }: { lead: number; photos: boolean; compact: boolean; listText: number; uiText: number; products: Product[]; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Sheet onClose={onClose}>
@@ -344,6 +344,14 @@ function Settings({ lead, photos, compact, listText, products, onClose }: { lead
         ))}
       </div>
       <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nell'elenco dei prodotti: {LIST_TEXT_LABELS[listText]?.toLowerCase()}.</div>
+      <div class="bold small">Testo interfaccia</div>
+      <div class="segmented text-size" style={{ marginTop: 8 }}>
+        {LIST_TEXT_LABELS.map((l, i) => (
+          <button class={uiText === i ? "on" : ""} aria-label={`Interfaccia ${l.toLowerCase()}`} aria-pressed={uiText === i}
+            onClick={() => setPrefs({ uiTextSize: i })}><span style={{ fontSize: 11 + 3 * i }}>A</span></button>
+        ))}
+      </div>
+      <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nel resto dell'app (intestazione, riepilogo, modifica, finestre): {LIST_TEXT_LABELS[uiText]?.toLowerCase()}.</div>
       <div class="bold small">Icona elenco</div>
       <div class="segmented" style={{ marginTop: 8 }}>
         <button class={!photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: false })}>🍎 Icona</button>
@@ -389,7 +397,7 @@ function InstallHint() {
   if (hidden || !ios || standalone) return null;
   return (
     <div class="install">
-      <div style={{ fontSize: 30 }}>📲</div>
+      <div style={{ fontSize: "calc(30px * var(--ts, 1))" }}>📲</div>
       <div class="grow small">
         <b>Installa l'app sull'iPhone</b><br />
         Tocca <span style={{ color: "var(--sky)" }}><Icon name="iosShare" size={16} /></span> <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.

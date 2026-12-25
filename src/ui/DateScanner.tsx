@@ -82,8 +82,8 @@ export function DateScanner({ onResult, onClose, onBack, backLabel = "Indietro" 
       )}
       {result && selected !== null && (
         <div class="result-sheet">
-          <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: 14 }}><Icon name="calendar" size={20} />Data trovata</div>
-          <div style={{ fontSize: 24, fontWeight: 800, marginTop: 6 }}>{formatLong(selected)}</div>
+          <div class="row" style={{ color: "var(--green)", fontWeight: 600, fontSize: "calc(14px * var(--ts, 1))" }}><Icon name="calendar" size={20} />Data trovata</div>
+          <div style={{ fontSize: "calc(24px * var(--ts, 1))", fontWeight: 800, marginTop: 6 }}>{formatLong(selected)}</div>
           <div class="muted">{daysLabel(selected - todayEpochDay())}</div>
           {result.monthOnly && <div class="small muted">Sulla confezione c'è solo mese e anno: uso l'ultimo giorno del mese.</div>}
           {result.all.length > 1 && (

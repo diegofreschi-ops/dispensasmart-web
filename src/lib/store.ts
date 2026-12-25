@@ -6,8 +6,8 @@ export type SyncState = "local" | "synced" | "pending" | "offline" | { error: st
 
 /** listPhotos: nell'elenco la foto scaricata da internet (se c'è) al posto dell'icona */
 /** compactList: stile elenco compatto (una riga per prodotto); salvato nel telefono, resta dopo il riavvio */
-/** textSize: dimensione del testo nell'elenco, indice in LIST_TEXT_SCALES (2 = normale) */
-interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean; textSize: number; tapReadOnly: boolean }
+/** textSize: dimensione del testo nell'elenco; uiTextSize: nel resto dell'interfaccia (indici in LIST_TEXT_SCALES, 2 = normale) */
+interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean; textSize: number; uiTextSize: number; tapReadOnly: boolean }
 export const LIST_TEXT_SCALES = [0.72, 0.85, 1, 1.15, 1.3];
 export const LIST_TEXT_LABELS = ["Molto piccolo", "Piccolo", "Normale", "Grande", "Molto grande"];
 interface State {
@@ -24,7 +24,7 @@ const loadPrefs = (): Prefs => {
   // la vecchia scala (listText) partiva da "Piccolo": la stessa scelta è una posizione più avanti
   if (saved.textSize === undefined && typeof saved.listText === "number") saved.textSize = saved.listText + 1;
   delete saved.listText;
-  return { leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, textSize: 2, tapReadOnly: true, ...saved };
+  return { leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, textSize: 2, uiTextSize: 2, tapReadOnly: true, ...saved };
 };
 // passa da fromData: i prodotti salvati da versioni precedenti ricevono i campi nuovi
 const loadLocal = (): Product[] => (JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]") as Product[]).map(({ id, ...d }) => fromData(id, d));

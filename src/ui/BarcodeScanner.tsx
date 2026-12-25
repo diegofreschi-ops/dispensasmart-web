@@ -66,7 +66,7 @@ function UncertainDialog({ candidate, onUse, onRetry }: { candidate: string; onU
         <h2>Lettura incerta</h2>
         <div class="muted">Non riesco a leggere il codice con sicurezza. Controlla che corrisponda ai numeri stampati sotto le barre, e correggilo se serve.</div>
         <label class="field" style={{ marginTop: 14 }}>
-          <input class="code" style={{ fontSize: 22, letterSpacing: 2, width: "100%" }} inputMode="numeric" value={code}
+          <input class="code" style={{ fontSize: "calc(22px * var(--ts, 1))", letterSpacing: 2, width: "100%" }} inputMode="numeric" value={code}
             aria-label="Codice a barre" onInput={(e) => setCode(e.currentTarget.value.replace(/[^0-9A-Za-z-]/g, ""))} />
         </label>
         <div class="actions">

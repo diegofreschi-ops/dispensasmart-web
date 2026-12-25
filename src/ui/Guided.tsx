@@ -160,7 +160,7 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
         {step === 1 && (<>
           <div class="guided-q">Dove lo conservi?</div>
           <section class="section">
-            <div class="bold" style={{ fontSize: 17 }}>{form.name}</div>
+            <div class="bold" style={{ fontSize: "calc(17px * var(--ts, 1))" }}>{form.name}</div>
             <div class="small muted" style={{ margin: "14px 0 8px", fontWeight: 600 }}>Posizione *</div>
             <div class="loc-tiles">
               {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
@@ -173,7 +173,7 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
               <div class="grow">Quantità</div>
               <div class="stepper">
                 <button class="round-btn" onClick={() => update({ quantity: Math.max(1, form.quantity - 1) })} aria-label="Meno"><Icon name="remove" /></button>
-                <div style={{ width: 44, textAlign: "center", fontSize: 24, fontWeight: 700 }}>{form.quantity}</div>
+                <div style={{ width: 44, textAlign: "center", fontSize: "calc(24px * var(--ts, 1))", fontWeight: 700 }}>{form.quantity}</div>
                 <button class="round-btn" onClick={() => update({ quantity: Math.min(999, form.quantity + 1) })} aria-label="Più"><Icon name="add" /></button>
               </div>
             </div>
@@ -181,7 +181,7 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
           <div class="small muted" style={{ padding: "0 8px" }}>Poi inserisci la data di scadenza: puoi anche leggerla dalla confezione.</div>
         </>)}
         {step === 2 && (<>
-          <div class="bold" style={{ fontSize: 17, padding: "0 4px" }}>{form.name}</div>
+          <div class="bold" style={{ fontSize: "calc(17px * var(--ts, 1))", padding: "0 4px" }}>{form.name}</div>
           <ExpirySection form={form} lead={getState().prefs.leadDays} errors={errors} expirySet={expirySet} openedSet={openedSet}
             openedClamped={openedClamped} onLabel={setLabelExpiry} onOpened={setOpenedExpiry} onToggleOpened={toggleOpened}
             onScanDate={() => setOverlay("date")} sectionRef={expiryRef} openedRef={openedRef} />

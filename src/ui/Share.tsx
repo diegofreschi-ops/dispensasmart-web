@@ -118,7 +118,7 @@ export function Share() {
 
   const Hero = (
     <div class="hero">
-      <div style={{ fontSize: 40 }}>👨‍👩‍👧‍👦</div>
+      <div style={{ fontSize: "calc(40px * var(--ts, 1))" }}>👨‍👩‍👧‍👦</div>
       <h2>Una dispensa per tutta la famiglia</h2>
       <div style={{ opacity: .9 }}>Crea una dispensa condivisa e invia il codice ai tuoi familiari: vedrete tutti gli stessi prodotti, aggiornati in tempo reale, su iPhone e Android.</div>
     </div>
@@ -200,7 +200,7 @@ export function Share() {
             <section class="section">
               <div class="row"><div class="disc40" style={{ background: "var(--orange)" }}><Icon name="key" /></div><b>Hai ricevuto un codice?</b></div>
               <label class="field" style={{ marginTop: 12 }}>
-                <input class="code" style={{ fontSize: 22, letterSpacing: 2 }} placeholder="K7M-Q2X-9PA" value={code} maxLength={14}
+                <input class="code" style={{ fontSize: "calc(22px * var(--ts, 1))", letterSpacing: 2 }} placeholder="K7M-Q2X-9PA" value={code} maxLength={14}
                   autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellcheck={false}
                   onInput={(e) => { setCode(e.currentTarget.value.toUpperCase()); setError(null); }}
                   onKeyDown={(e) => { if (e.key === "Enter") join(); }} enterKeyHint="go" />
@@ -265,7 +265,7 @@ function CodeCard({ code }: { code: string }) {
   };
   return (
     <div class="hero" style={{ textAlign: "center" }}>
-      <div style={{ opacity: .85, fontWeight: 600, fontSize: 14 }}>Codice della dispensa</div>
+      <div style={{ opacity: .85, fontWeight: 600, fontSize: "calc(14px * var(--ts, 1))" }}>Codice della dispensa</div>
       <div class="code" style={{ margin: "6px 0" }}>{pretty}</div>
       <div class="small" style={{ opacity: .85 }}>Invialo a chi vuoi far entrare</div>
       <div class="row" style={{ justifyContent: "center", marginTop: 14 }}>

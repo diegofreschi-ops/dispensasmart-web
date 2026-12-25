@@ -227,7 +227,7 @@ export function Edit({ id, initialBarcode }: { id?: string; initialBarcode?: str
             <div class="grow">Quantità</div>
             <div class="stepper">
               <button class="round-btn" onClick={() => update({ quantity: Math.max(1, form.quantity - 1) })} aria-label="Meno"><Icon name="remove" /></button>
-              <div style={{ width: 44, textAlign: "center", fontSize: 24, fontWeight: 700 }}>{form.quantity}</div>
+              <div style={{ width: 44, textAlign: "center", fontSize: "calc(24px * var(--ts, 1))", fontWeight: 700 }}>{form.quantity}</div>
               <button class="round-btn" onClick={() => update({ quantity: Math.min(999, form.quantity + 1) })} aria-label="Più"><Icon name="add" /></button>
             </div>
           </div>
