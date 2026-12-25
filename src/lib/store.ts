@@ -11,7 +11,7 @@ interface Prefs { leadDays: number; household: string | null; userName: string; 
 export const LIST_TEXT_SCALES = [0.72, 0.85, 1, 1.15, 1.3];
 export const LIST_TEXT_LABELS = ["Molto piccolo", "Piccolo", "Normale", "Grande", "Molto grande"];
 /** "Testo interfaccia": solo livelli più piccoli del normale */
-export const UI_TEXT_SCALES = [0.55, 0.62, 0.72, 0.85, 1];
+export const UI_TEXT_SCALES = [0.4, 0.55, 0.7, 0.85, 1];
 export const UI_TEXT_LABELS = ["Minimo", "Piccolissimo", "Molto piccolo", "Piccolo", "Normale"];
 export const UI_TEXT_DEFAULT = 4;
 interface State {
