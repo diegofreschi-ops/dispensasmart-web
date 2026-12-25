@@ -5,13 +5,13 @@ import { Share } from "./ui/Share";
 import { Trash } from "./ui/Trash";
 import { View } from "./ui/View";
 import { SnackHost, useRoute } from "./ui/common";
-import { LIST_TEXT_SCALES, useStore } from "./lib/store";
+import { UI_TEXT_SCALES, useStore } from "./lib/store";
 
 export function App() {
   const route = useRoute();
   // "Testo interfaccia": scala tutti i testi; le schede dell'elenco usano invece "Testo elenco"
   const { prefs } = useStore();
-  document.documentElement.style.setProperty("--ts", String(LIST_TEXT_SCALES[prefs.uiTextSize] ?? 1));
+  document.documentElement.style.setProperty("--ts", String(UI_TEXT_SCALES[prefs.uiLevel] ?? 1));
   const [path, qs] = route.slice(1).split("?");
   const params = new URLSearchParams(qs ?? "");
   let page;

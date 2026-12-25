@@ -3,7 +3,7 @@ import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, today
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
 import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
-import { LIST_TEXT_LABELS, LIST_TEXT_SCALES, repo, setPrefs, useStore, type SyncState } from "../lib/store";
+import { LIST_TEXT_LABELS, LIST_TEXT_SCALES, UI_TEXT_LABELS, repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, go, ProductAvatar, Sheet, showSnack } from "./common";
 import { Icon, type IconName } from "./Icon";
@@ -179,7 +179,7 @@ export function Home() {
           ))}
         </Sheet>
       )}
-      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.textSize} uiText={prefs.uiTextSize} products={all} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <Settings lead={lead} photos={prefs.listPhotos} compact={prefs.compactList} listText={prefs.textSize} uiText={prefs.uiLevel} products={all} onClose={() => setSheet(null)} />}
       {searchScan && (
         <BarcodeScanner title="Cerca con il codice" manualLabel="Scrivi nella ricerca"
           onClose={() => setSearchScan(false)}
@@ -346,12 +346,12 @@ function Settings({ lead, photos, compact, listText, uiText, products, onClose }
       <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nell'elenco dei prodotti: {LIST_TEXT_LABELS[listText]?.toLowerCase()}.</div>
       <div class="bold small">Testo interfaccia</div>
       <div class="segmented text-size" style={{ marginTop: 8 }}>
-        {LIST_TEXT_LABELS.map((l, i) => (
+        {UI_TEXT_LABELS.map((l, i) => (
           <button class={uiText === i ? "on" : ""} aria-label={`Interfaccia ${l.toLowerCase()}`} aria-pressed={uiText === i}
-            onClick={() => setPrefs({ uiTextSize: i })}><span style={{ fontSize: 11 + 3 * i }}>A</span></button>
+            onClick={() => setPrefs({ uiLevel: i })}><span style={{ fontSize: 11 + 3 * i }}>A</span></button>
         ))}
       </div>
-      <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nel resto dell'app (intestazione, riepilogo, modifica, finestre): {LIST_TEXT_LABELS[uiText]?.toLowerCase()}.</div>
+      <div class="small muted" style={{ margin: "8px 0 16px 4px" }}>Dimensione dei testi nel resto dell'app (intestazione, riepilogo, modifica, finestre): {UI_TEXT_LABELS[uiText]?.toLowerCase()}.</div>
       <div class="bold small">Icona elenco</div>
       <div class="segmented" style={{ marginTop: 8 }}>
         <button class={!photos ? "on" : ""} onClick={() => setPrefs({ listPhotos: false })}>🍎 Icona</button>

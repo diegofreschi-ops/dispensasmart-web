@@ -6,10 +6,14 @@ export type SyncState = "local" | "synced" | "pending" | "offline" | { error: st
 
 /** listPhotos: nell'elenco la foto scaricata da internet (se c'è) al posto dell'icona */
 /** compactList: stile elenco compatto (una riga per prodotto); salvato nel telefono, resta dopo il riavvio */
-/** textSize: dimensione del testo nell'elenco; uiTextSize: nel resto dell'interfaccia (indici in LIST_TEXT_SCALES, 2 = normale) */
-interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean; textSize: number; uiTextSize: number; tapReadOnly: boolean }
+/** textSize: dimensione del testo nell'elenco; uiLevel: nel resto dell'interfaccia (indice in UI_TEXT_SCALES, UI_TEXT_DEFAULT = normale) */
+interface Prefs { leadDays: number; household: string | null; userName: string; listPhotos: boolean; compactList: boolean; textSize: number; uiLevel: number; tapReadOnly: boolean }
 export const LIST_TEXT_SCALES = [0.72, 0.85, 1, 1.15, 1.3];
 export const LIST_TEXT_LABELS = ["Molto piccolo", "Piccolo", "Normale", "Grande", "Molto grande"];
+/** "Testo interfaccia": solo livelli più piccoli del normale */
+export const UI_TEXT_SCALES = [0.55, 0.62, 0.72, 0.85, 1];
+export const UI_TEXT_LABELS = ["Minimo", "Piccolissimo", "Molto piccolo", "Piccolo", "Normale"];
+export const UI_TEXT_DEFAULT = 4;
 interface State {
   products: Product[] | null; sync: SyncState; prefs: Prefs; members: cloud.Member[];
   /** undefined = non ancora noto, null = nessun account email */
@@ -24,7 +28,11 @@ const loadPrefs = (): Prefs => {
   // la vecchia scala (listText) partiva da "Piccolo": la stessa scelta è una posizione più avanti
   if (saved.textSize === undefined && typeof saved.listText === "number") saved.textSize = saved.listText + 1;
   delete saved.listText;
-  return { leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, textSize: 2, uiTextSize: 2, tapReadOnly: true, ...saved };
+  // "Testo interfaccia": la vecchia scala (0,72…1,3) aveva "Molto piccolo" in posizione 0, ora è la 2;
+  // "Grande" e "Molto grande" non ci sono più e diventano "Normale"
+  if (saved.uiLevel === undefined && typeof saved.uiTextSize === "number") saved.uiLevel = Math.min(UI_TEXT_DEFAULT, saved.uiTextSize + 2);
+  delete saved.uiTextSize;
+  return { leadDays: 3, household: null, userName: "", listPhotos: false, compactList: false, textSize: 2, uiLevel: UI_TEXT_DEFAULT, tapReadOnly: true, ...saved };
 };
 // passa da fromData: i prodotti salvati da versioni precedenti ricevono i campi nuovi
 const loadLocal = (): Product[] => (JSON.parse(localStorage.getItem(LS_PRODUCTS) ?? "[]") as Product[]).map(({ id, ...d }) => fromData(id, d));
