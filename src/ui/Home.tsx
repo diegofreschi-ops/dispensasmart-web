@@ -68,6 +68,8 @@ export function Home() {
   const expired = all.filter((p) => daysLeft(p, today) < 0).length;
   const expiring = all.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; }).length;
 
+  // in sola lettura l'eliminazione con lo scorrimento chiede conferma
+  const [confirmDel, setConfirmDel] = useState<Product | null>(null);
   const remove = (p: Product) => {
     repo.trash(p);
     showSnack(`"${p.name}" spostato negli eliminati`, { label: "Annulla", run: () => repo.upsert(p, false) });
@@ -138,7 +140,7 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.textSize] ?? 1} onDelete={() => remove(p)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.textSize] ?? 1} askFirst={prefs.tapReadOnly} onDelete={() => (prefs.tapReadOnly ? setConfirmDel(p) : remove(p))}
               onOpen={() => { if (prefs.tapReadOnly) { setViewList(shownIds); go("#/view/" + p.id); } else go("#/edit/" + p.id); }} />)}
           </>
         ))}
@@ -191,6 +193,16 @@ export function Home() {
           }}
         />
       )}
+      {confirmDel && (
+        <Dialog onClose={() => setConfirmDel(null)}>
+          <h2>Eliminare il prodotto?</h2>
+          <div class="muted">"{confirmDel.name}" verrà spostato negli eliminati: potrai ripristinarlo da lì.</div>
+          <div class="actions">
+            <button class="text-btn" onClick={() => setConfirmDel(null)}>Annulla</button>
+            <button class="text-btn" style={{ color: "var(--coral)" }} onClick={() => { const p = confirmDel; setConfirmDel(null); remove(p); }}>Elimina</button>
+          </div>
+        </Dialog>
+      )}
       {guidedScan && (
         <BarcodeScanner
           title="Inserimento guidato"
@@ -228,7 +240,7 @@ function SyncChip({ sync }: { sync: SyncState }) {
   return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
 }
 
-function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete, onOpen }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; textScale?: number; onDelete: () => void; onOpen: () => void }) {
+function ProductCard({ p, lead, today, photo, compact, textScale = 1, askFirst = false, onDelete, onOpen }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; textScale?: number; askFirst?: boolean; onDelete: () => void; onOpen: () => void }) {
   const days = daysLeft(p, today);
   const st = statusOf(days, lead);
   const l = LOCATIONS[locationOf(p.location)];
@@ -236,6 +248,7 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete, 
   // Scorri la scheda verso sinistra per eliminare
   const el = useRef<HTMLButtonElement>(null);
   const start = useRef<{ x: number; y: number; dx: number; drag: boolean } | null>(null);
+  const dragged = useRef(false);
   const onDown = (e: PointerEvent) => { start.current = { x: e.clientX, y: e.clientY, dx: 0, drag: false }; };
   const onMove = (e: PointerEvent) => {
     const s = start.current; if (!s) return;
@@ -247,15 +260,20 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete, 
   };
   const onUp = () => {
     const s = start.current; start.current = null; if (!s) return;
+    if (s.drag) { dragged.current = true; setTimeout(() => { dragged.current = false; }, 300); }
     const card = el.current!; card.classList.remove("dragging");
-    if (s.drag && -s.dx > card.offsetWidth * 0.35) { card.style.transform = "translateX(-110%)"; setTimeout(onDelete, 180); }
+    if (s.drag && -s.dx > card.offsetWidth * 0.35 && !askFirst) { card.style.transform = "translateX(-110%)"; setTimeout(onDelete, 180); }
+    else if (s.drag && -s.dx > card.offsetWidth * 0.35) {
+      // con la conferma la scheda torna al suo posto e si apre la domanda
+      card.style.transform = ""; setTimeout(() => card.parentElement?.classList.remove("swiping"), 220); onDelete();
+    }
     else { card.style.transform = ""; setTimeout(() => card.parentElement?.classList.remove("swiping"), 220); }
   };
   return (
     <div class={"card-wrap" + (compact ? " compact" : "")} style={{ "--ts": textScale }}>
       <div class="card-bg"><Icon name="delete" /></div>
       <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } onOpen(); }}>
+        onClick={(e) => { if (el.current!.style.transform || dragged.current) { e.preventDefault(); return; } onOpen(); }}>
         <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} size={compact ? 40 : 60} />
         {compact ? (
           // Stile compatto: una riga per prodotto
