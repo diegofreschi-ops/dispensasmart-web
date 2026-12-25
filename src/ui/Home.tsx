@@ -7,6 +7,7 @@ import { LIST_TEXT_LABELS, LIST_TEXT_SCALES, repo, setPrefs, useStore, type Sync
 import { BarcodeScanner } from "./BarcodeScanner";
 import { Dialog, go, ProductAvatar, Sheet, showSnack } from "./common";
 import { Icon, type IconName } from "./Icon";
+import { setViewList } from "./View";
 
 type Sort = "expiry" | "name" | "added";
 type Status = "all" | "expiring" | "expired";
@@ -61,6 +62,8 @@ export function Home() {
           ] as [string | null, Product[]][];
         })()
       : [[null, visible]];
+  // ordine dei prodotti come appaiono: nel riepilogo si scorre da uno all'altro
+  const shownIds = groups.flatMap(([, l]) => l).map((p) => p.id);
 
   const expired = all.filter((p) => daysLeft(p, today) < 0).length;
   const expiring = all.filter((p) => { const d = daysLeft(p, today); return d >= 0 && d <= lead; }).length;
@@ -79,6 +82,12 @@ export function Home() {
             <h1>La mia dispensa</h1>
           </div>
           <button class="icon-btn" onClick={() => setSheet("sort")} aria-label="Ordina"><Icon name="sort" /></button>
+          {/* cosa fa il tocco su un prodotto: riepilogo in sola lettura o modifica */}
+          <button class="icon-btn" aria-label={prefs.tapReadOnly ? "Al tocco: sola lettura" : "Al tocco: modifica"} onClick={() => {
+            const ro = !prefs.tapReadOnly;
+            setPrefs({ tapReadOnly: ro });
+            showSnack(ro ? "Al tocco: riepilogo in sola lettura" : "Al tocco: modifica del prodotto");
+          }}><Icon name={prefs.tapReadOnly ? "eye" : "edit"} /></button>
           <button class="icon-btn" onClick={() => go("#/share")} aria-label="Condivisione"><Icon name={prefs.household ? "group" : "groupAdd"} /></button>
           <button class="icon-btn" onClick={() => setSheet("settings")} aria-label="Impostazioni"><Icon name="settings" /></button>
         </div>
@@ -129,7 +138,8 @@ export function Home() {
         {groups.map(([title, list]) => list.length > 0 && (
           <>
             {title && <div class="section-title">{title}</div>}
-            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.textSize] ?? 1} onDelete={() => remove(p)} />)}
+            {list.map((p) => <ProductCard key={p.id} p={p} lead={lead} today={today} photo={prefs.listPhotos} compact={prefs.compactList} textScale={LIST_TEXT_SCALES[prefs.textSize] ?? 1} onDelete={() => remove(p)}
+              onOpen={() => { if (prefs.tapReadOnly) { setViewList(shownIds); go("#/view/" + p.id); } else go("#/edit/" + p.id); }} />)}
           </>
         ))}
         {trashCount > 0 && (
@@ -218,7 +228,7 @@ function SyncChip({ sync }: { sync: SyncState }) {
   return <button class="sync-chip" onClick={() => go("#/share")}><Icon name={icon} />{text}</button>;
 }
 
-function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; textScale?: number; onDelete: () => void }) {
+function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete, onOpen }: { p: Product; lead: number; today: number; photo: boolean; compact: boolean; textScale?: number; onDelete: () => void; onOpen: () => void }) {
   const days = daysLeft(p, today);
   const st = statusOf(days, lead);
   const l = LOCATIONS[locationOf(p.location)];
@@ -245,7 +255,7 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, onDelete }
     <div class={"card-wrap" + (compact ? " compact" : "")} style={{ "--ts": textScale }}>
       <div class="card-bg"><Icon name="delete" /></div>
       <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } go("#/edit/" + p.id); }}>
+        onClick={(e) => { if (el.current!.style.transform) { e.preventDefault(); return; } onOpen(); }}>
         <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} size={compact ? 40 : 60} />
         {compact ? (
           // Stile compatto: una riga per prodotto
