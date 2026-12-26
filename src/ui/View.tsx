@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatLong, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type Product } from "../lib/model";
-import { repo, useStore } from "../lib/store";
+import { repo, UI_TEXT_SCALES, useStore } from "../lib/store";
 import { back, Dialog, go, ProductAvatar, showSnack } from "./common";
 import { Icon } from "./Icon";
 import { OpenedProposal } from "./OpenedProposal";
@@ -94,6 +94,7 @@ export function View({ id }: { id: string }) {
   };
 
   if (!p) return null;
+  const uiScale = UI_TEXT_SCALES[prefs.uiLevel] ?? 1;
   const today = todayEpochDay();
   const days = daysLeft(p, today);
   const st = statusOf(days, prefs.leadDays);
@@ -116,7 +117,7 @@ export function View({ id }: { id: string }) {
       <div class="view-swipe" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div ref={el} class="page view-page">
           <section class="section view-hero">
-            <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo size={104} />
+            <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo size={Math.round(104 * uiScale)} />
             <div class="view-name">{p.name}</div>
             {sub && <div class="muted bold small">{sub}</div>}
             <div class={"view-days st-" + st}>
@@ -125,20 +126,11 @@ export function View({ id }: { id: string }) {
             </div>
           </section>
 
-          <section class="section">
-            <h2><Icon name="calendar" />Scadenza</h2>
-            <Info label="Scadenza di etichetta" value={formatLong(p.expiryEpochDay)} />
-            {opened ? (<>
-              <Info label="📦 Confezione aperta il" value={day(p.openedAt)} purple />
-              {p.openedExpiryEpochDay > 0 && <Info label="Scadenza a confezione aperta" value={formatLong(effectiveExpiry(p))} purple />}
-            </>) : <Info label="Confezione" value="Chiusa" />}
-          </section>
-
-          <section class="section">
-            <h2><Icon name="box" />Conservazione</h2>
-            <Info label="Posizione" value={`${l.emoji} ${l.label}`} />
-            <Info label="Quantità" value={String(p.quantity)} />
-          </section>
+          {/* ordine: date, dati del prodotto, scheda online, conservazione, scadenza, "Segna come aperta" */}
+          <div class="small muted view-dates">
+            Inserito il {day(p.addedAt)}<br />
+            Ultima modifica{p.updatedBy ? ` di ${p.updatedBy}` : ""} · {day(p.updatedAt)}
+          </div>
 
           {(p.barcode || p.description || p.nutriscore || p.ingredients) && (
             <section class="section">
@@ -168,12 +160,22 @@ export function View({ id }: { id: string }) {
             );
           })()}
 
-          {!opened && <button class="btn outline purple-btn" onClick={() => setOverlay("open")}>📦 Segna come aperta</button>}
+          <section class="section">
+            <h2><Icon name="box" />Conservazione</h2>
+            <Info label="Posizione" value={`${l.emoji} ${l.label}`} />
+            <Info label="Quantità" value={String(p.quantity)} />
+          </section>
 
-          <div class="small muted" style={{ padding: "0 8px" }}>
-            Inserito il {day(p.addedAt)}<br />
-            Ultima modifica{p.updatedBy ? ` di ${p.updatedBy}` : ""} · {day(p.updatedAt)}
-          </div>
+          <section class="section">
+            <h2><Icon name="calendar" />Scadenza</h2>
+            <Info label="Scadenza di etichetta" value={formatLong(p.expiryEpochDay)} />
+            {opened ? (<>
+              <Info label="📦 Confezione aperta il" value={day(p.openedAt)} purple />
+              {p.openedExpiryEpochDay > 0 && <Info label="Scadenza a confezione aperta" value={formatLong(effectiveExpiry(p))} purple />}
+            </>) : <Info label="Confezione" value="Chiusa" />}
+          </section>
+
+          {!opened && <button class="btn outline purple-btn" onClick={() => setOverlay("open")}>📦 Segna come aperta</button>}
         </div>
       </div>
 
