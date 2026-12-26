@@ -126,11 +126,12 @@ export function View({ id }: { id: string }) {
             </div>
           </section>
 
-          {/* ordine: date, dati del prodotto, scheda online, conservazione, scadenza, "Segna come aperta" */}
-          <div class="small muted view-dates">
-            Inserito il {day(p.addedAt)}<br />
-            Ultima modifica{p.updatedBy ? ` di ${p.updatedBy}` : ""} · {day(p.updatedAt)}
-          </div>
+          {/* ordine: conservazione, dati del prodotto, scheda online, scadenza, "Segna come aperta", date */}
+          <section class="section">
+            <h2><Icon name="box" />Conservazione</h2>
+            <Info label="Posizione" value={`${l.emoji} ${l.label}`} />
+            <Info label="Quantità" value={String(p.quantity)} />
+          </section>
 
           {(p.barcode || p.description || p.nutriscore || p.ingredients) && (
             <section class="section">
@@ -160,11 +161,6 @@ export function View({ id }: { id: string }) {
             );
           })()}
 
-          <section class="section">
-            <h2><Icon name="box" />Conservazione</h2>
-            <Info label="Posizione" value={`${l.emoji} ${l.label}`} />
-            <Info label="Quantità" value={String(p.quantity)} />
-          </section>
 
           <section class="section">
             <h2><Icon name="calendar" />Scadenza</h2>
@@ -176,6 +172,11 @@ export function View({ id }: { id: string }) {
           </section>
 
           {!opened && <button class="btn outline purple-btn" onClick={() => setOverlay("open")}>📦 Segna come aperta</button>}
+
+          <div class="small muted view-dates">
+            Inserito il {day(p.addedAt)}<br />
+            Ultima modifica{p.updatedBy ? ` di ${p.updatedBy}` : ""} · {day(p.updatedAt)}
+          </div>
         </div>
       </div>
 
