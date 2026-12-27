@@ -272,7 +272,7 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, askFirst =
   return (
     <div class={"card-wrap" + (compact ? " compact" : "")} style={{ "--ts": textScale }}>
       <div class="card-bg"><Icon name="delete" /></div>
-      <button ref={el} class={`card st-${st}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+      <button ref={el} class={`card st-${st}` + (compact && isOpened(p) ? " opened3" : "")} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onClick={(e) => { if (el.current!.style.transform || dragged.current) { e.preventDefault(); return; } onOpen(); }}>
         <ProductAvatar icon={iconOf(p)} imageUrl={p.imageUrl} photo={photo} size={compact ? 40 : 60} />
         {compact ? (
@@ -280,10 +280,9 @@ function ProductCard({ p, lead, today, photo, compact, textScale = 1, askFirst =
           <>
             <div class="grow" style={{ minWidth: 0 }}>
               <div class="name ellipsis">{p.name}</div>
-              <div class="tiny muted ellipsis">
-                {isOpened(p) && <><span class="opened-inline">📦 Aperta</span> · </>}
-                {[`${l.emoji} ${l.label}`, p.brand].filter(Boolean).join(" · ")}
-              </div>
+              {/* 1. nome  2. posizione · marca  3. aperta, con la scadenza di etichetta (solo se aperta) */}
+              <div class="tiny muted ellipsis">{[`${l.emoji} ${l.label}`, p.brand].filter(Boolean).join(" · ")}</div>
+              {isOpened(p) && <div class="tiny ellipsis opened-inline">📦 Aperta · etichetta {formatShort(p.expiryEpochDay)}</div>}
             </div>
             {/* quantità in evidenza, attaccata ai giorni residui (solo se più di una) */}
             {p.quantity > 1 && <span class="compact-qty" aria-label={`Quantità ${p.quantity}`}><small>×</small>{p.quantity}</span>}

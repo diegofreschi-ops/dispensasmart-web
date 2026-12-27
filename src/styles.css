@@ -311,6 +311,9 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .card-wrap.compact { margin: 3px 8px; border-radius: 16px; }
 .compact .card { padding: 7px 6px; gap: 8px; border-radius: 16px; }
 .compact .card .name { font-size: calc(15px * var(--ts, 1)); }
+/* con la riga "Aperta" gli spazi verticali si riducono: la scheda resta alta come le altre */
+.compact .card.opened3 { padding-top: 3px; padding-bottom: 3px; }
+.compact .card.opened3 .tiny { line-height: 1.2; }
 .compact-days { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .pill-st { font-size: calc(12px * var(--ts, 1)); font-weight: 800; border-radius: 99px; padding: 3px 9px; background: var(--cc); color: var(--oc); white-space: nowrap; }
 .opened-inline { color: #7E57C2; font-weight: 600; }
