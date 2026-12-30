@@ -189,7 +189,7 @@ export function Home() {
             // il codice va nella ricerca, filtri azzerati perché il prodotto sia visibile
             setQuery(code); setStatus("all"); setLoc(null); setOpenedOnly(false);
             if (!all.some((p) => p.barcode === code))
-              showSnack(`Nessun prodotto con il codice ${code}`, { label: "Aggiungi", run: () => { setQuery(""); go("#/new?barcode=" + encodeURIComponent(code)); } });
+              showSnack(`Nessun prodotto con il codice ${code}`, { label: "Aggiungi", run: () => { setQuery(""); go("#/guided?barcode=" + encodeURIComponent(code) + "&from=search"); } });
           }}
         />
       )}

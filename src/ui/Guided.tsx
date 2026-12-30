@@ -4,7 +4,7 @@ import { emptyProduct, isOpened, LOCATIONS, type LocationKey, type Product } fro
 import { lookup, type ProductInfo } from "../lib/off";
 import { getState, repo } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
-import { back, IconPicker, setLeaveGuard, showSnack } from "./common";
+import { back, Dialog, IconPicker, setLeaveGuard, showSnack } from "./common";
 import { DateScanner } from "./DateScanner";
 import { Icon } from "./Icon";
 import { OpenedProposal } from "./OpenedProposal";
@@ -16,11 +16,12 @@ const STEPS = ["Prodotto", "Conservazione", "Scadenza"] as const;
  * Inserimento guidato, dopo la scansione del codice a barre:
  * 1) dati del prodotto, 2) quantità e posizione, 3) data di scadenza (come nel modulo, con lettura facoltativa), poi salva.
  */
-export function Guided({ barcode = "" }: { barcode?: string }) {
+/** fromSearch: aperto da "Aggiungi" dopo la ricerca col codice; indietro dalla prima pagina torna all'elenco con conferma */
+export function Guided({ barcode = "", fromSearch = false }: { barcode?: string; fromSearch?: boolean }) {
   const [step, setStep] = useState(0);
   const [lk, setLk] = useState<LookupState>(barcode ? { kind: "loading" } : { kind: "idle" });
   const [form, setForm] = useState<Product>(() => ({ ...emptyProduct(), barcode, location: "" }));
-  const [overlay, setOverlay] = useState<"barcode" | "icon" | "date" | "opened" | null>(null);
+  const [overlay, setOverlay] = useState<"barcode" | "icon" | "date" | "opened" | "leave" | null>(null);
   const [iconManual, setIconManual] = useState(false);
   const iconManualRef = useRef(false);
   iconManualRef.current = iconManual;
@@ -71,7 +72,9 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
   useEffect(() => {
     setLeaveGuard(() => {
       if (overlayRef.current === "date") { setOverlay(null); return true; }
-      if (stepRef.current > 0) { setStep(stepRef.current - 1); return true; } return false; });
+      if (stepRef.current > 0) { setStep(stepRef.current - 1); return true; }
+      if (fromSearch) { setOverlay("leave"); return true; }
+      return false; });
     return () => setLeaveGuard(null);
   }, []);
 
@@ -119,7 +122,8 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
 
   /** Dalla prima pagina, indietro torna alla scansione del codice. */
   const toScanner = () => { setLeaveGuard(null); location.replace("#/?guidedscan=1"); };
-  const goBack = () => (step === 0 ? toScanner() : setStep(step - 1));
+  const goBack = () => (step > 0 ? setStep(step - 1) : fromSearch ? setOverlay("leave") : toScanner());
+  const leaveToList = () => { setOverlay(null); setLeaveGuard(null); back(); };
 
   const suggested = suggestIcon(form.name, form.description);
   const shown = form.icon ? findIcon(form.icon) : suggested;
@@ -199,6 +203,16 @@ export function Guided({ barcode = "" }: { barcode?: string }) {
         </div>
       </div></div>
 
+      {overlay === "leave" && (
+        <Dialog onClose={() => setOverlay(null)}>
+          <h2>Tornare all'elenco?</h2>
+          <div class="muted">Il prodotto non è ancora salvato: i dati inseriti andranno persi.</div>
+          <div class="actions">
+            <button class="text-btn" onClick={() => setOverlay(null)}>Resta</button>
+            <button class="text-btn" style={{ fontWeight: 800 }} onClick={leaveToList}>Torna all'elenco</button>
+          </div>
+        </Dialog>
+      )}
       {overlay === "barcode" && (
         <BarcodeScanner onClose={() => setOverlay(null)} onResult={(code) => { setOverlay(null); update({ barcode: code }); search(code); }} />
       )}
