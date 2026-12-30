@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { daysLabel, epochDayOfMillis, formatHeader, formatShort, statusOf, todayEpochDay } from "../lib/dates";
 import { iconOf } from "../lib/foodIcons";
 import { openIcs } from "../lib/ics";
+import { shareCsv } from "../lib/csv";
 import { daysLeft, effectiveExpiry, isDeleted, isOpened, LOCATIONS, locationOf, type LocationKey, type Product } from "../lib/model";
 import { LIST_TEXT_LABELS, LIST_TEXT_SCALES, UI_TEXT_LABELS, repo, setPrefs, useStore, type SyncState } from "../lib/store";
 import { BarcodeScanner } from "./BarcodeScanner";
@@ -385,6 +386,13 @@ function Settings({ lead, photos, compact, listText, uiText, products, onClose }
           </div>
         </Dialog>
       )}
+      <div style={{ borderTop: "1px solid var(--outline)", margin: "18px 0 14px" }} />
+      <div class="bold small">Esporta</div>
+      <button class="btn outline" style={{ marginTop: 8 }} disabled={products.length === 0}
+        onClick={async () => { if ((await shareCsv(products)) === "downloaded") showSnack("File CSV scaricato"); }}>
+        📄 Esporta elenco in CSV
+      </button>
+      <div class="small muted" style={{ margin: "8px 0 4px 4px" }}>Tutti i prodotti in dispensa in un file per Excel o Fogli Google, da condividere o salvare.</div>
     </Sheet>
   );
 }
