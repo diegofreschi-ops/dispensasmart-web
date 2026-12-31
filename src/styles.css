@@ -38,10 +38,10 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
   padding: calc(var(--safe-top) + 14px) 14px 20px 20px;
 }
 .header .date { opacity: .85; font-weight: 600; font-size: calc(14px * var(--ts, 1)); }
-.header h1 { margin: 0; font-size: clamp(20px, 5.9vw, 32px); font-weight: 800; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header h1 { margin: 0; font-size: clamp(14px, 5.6vw, 30px); font-size: clamp(14px, 11.8cqi, 30px); font-weight: 800; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header .icon-btn { width: 40px; height: 40px; }
 .icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
-.header > .row:first-child { gap: 2px; } .header .row > .icon-btn { width: 40px; flex-shrink: 0; } .header .row > .grow { min-width: 0; }
+.header > .row:first-child { gap: 0; } .header .row > .icon-btn { width: 36px; flex-shrink: 0; } .header .row > .grow { min-width: 0; container-type: inline-size; }
 .icon-btn:active { background: rgba(255,255,255,.18); }
 .search-row { display: flex; gap: 10px; margin: 16px 6px 0 0; }
 .search-scan { flex: none; width: 52px; height: 52px; border-radius: 18px; background: var(--surface); color: var(--green); display: grid; place-items: center; }
@@ -372,3 +372,34 @@ svg.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }
 /* chip e riquadro che aprono il calendario del telefono per scegliere la data a mano */
 .date-chip { position: relative; cursor: pointer; }
 .date-chip input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+
+/* Controllo giacenze */
+.stock-head h1 { font-size: calc(22px * var(--ts, 1)); }
+.stock-head .row { gap: 6px; }
+.stock-head .date { font-size: calc(13px * var(--ts, 1)); }
+.stock-prog { height: 8px; border-radius: 8px; background: rgba(255,255,255,.3); margin: 14px 6px 0 0; overflow: hidden; }
+.stock-prog i { display: block; height: 100%; background: #fff; border-radius: 8px; transition: width .25s; }
+.stock-body { padding: 14px 14px 120px; }
+.stock-list { padding-bottom: 190px; }
+.stock-resume { background: #FFF1DE; color: #6b3b00; border-radius: 18px; padding: 14px 16px; }
+.stock-resume b { display: block; margin-bottom: 2px; }
+.stock-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--surface); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; margin: 8px 0; box-shadow: var(--shadow); }
+.stock-opt.on { border-color: var(--green); background: var(--mint); }
+.stock-opt .e { font-size: calc(26px * var(--ts, 1)); }
+.stock-opt b, .stock-opt .small { display: block; }
+.stock-opt .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--outline-strong); flex: none; }
+.stock-opt.on .radio { border: 7px solid var(--green); }
+.card-bg.found-bg { background: var(--green); justify-content: flex-start; gap: 8px; }
+.stock-row .card { user-select: none; -webkit-user-select: none; }
+.stock-empty { text-align: center; padding: 24px; font-weight: 600; }
+.stock-found { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); margin: 12px 8px 4px; background: var(--mint); color: var(--green-dark); border-radius: 16px; padding: 12px 14px; text-align: left; }
+.stock-found-row { display: flex; align-items: center; }
+.stock-found-row .card-wrap { margin-right: 0; }
+.stock-undo { display: flex; flex-direction: column; align-items: center; padding: 0 6px; color: var(--muted); }
+.stock-del { flex: none; color: var(--coral); width: 36px; height: 36px; }
+.stock-nums { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.stock-nums button { width: 52px; height: 52px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--outline-strong); font-size: calc(20px * var(--ts, 1)); font-weight: 800; }
+.stock-nums button.on { background: var(--green); border-color: var(--green); color: #fff; }
+.stock-note { margin: 10px 12px; background: var(--mint); color: var(--green-dark); border-radius: 14px; padding: 10px 14px; font-size: calc(13px * var(--ts, 1)); }
+.stock-actions { display: flex; flex-direction: column; gap: 10px; }
+.btn.coral { background: var(--coral); color: #fff; }
