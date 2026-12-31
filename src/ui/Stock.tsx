@@ -154,11 +154,15 @@ function Check({ all, c, lead, photo, onFinish }: { all: Product[]; c: StockChec
   const [scan, setScan] = useState(false);
   const [showFound, setShowFound] = useState(false);
   const [askQty, setAskQty] = useState<Product | null>(null);
+  // filtro per posizione (solo nei controlli di "Tutto")
+  const [loc, setLoc] = useState<LocationKey | null>(null);
+  const inLoc = (p: Product) => loc === null || locationOf(p.location) === loc;
   const total = included(c, all).length;
   const pendingAll = pendingOf(c, all);
-  const found = foundOf(c, all);
+  const pendingLoc = pendingAll.filter(inLoc);
+  const found = foundOf(c, all).filter(inLoc);
   const q = query.trim().toLowerCase();
-  const pending = !q ? pendingAll : pendingAll.filter((p) => p.barcode === query.trim() || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+  const pending = !q ? pendingLoc : pendingLoc.filter((p) => p.barcode === query.trim() || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
   const today = todayEpochDay();
   return (
     <>
@@ -175,8 +179,10 @@ function Check({ all, c, lead, photo, onFinish }: { all: Product[]; c: StockChec
       </Head>
       <div class="stock-list">
         <div class="small muted" style={{ margin: "10px 16px 2px" }}>👉 Scorri a destra il prodotto quando lo trovi</div>
-        <div class="section-title">Da trovare ({pendingAll.length})</div>
+        {c.location === null && <LocationFilter list={pendingAll} selected={loc} onSelect={setLoc} />}
+        <div class="section-title">Da trovare ({pendingLoc.length})</div>
         {pendingAll.length === 0 ? <div class="stock-empty">🎉 Hai trovato tutti i prodotti!</div>
+          : pendingLoc.length === 0 ? <div class="stock-empty muted">Nessun prodotto da trovare in {LOCATIONS[loc!].label}.</div>
           : pending.length === 0 && <div class="stock-empty muted">Nessun prodotto da trovare corrisponde alla ricerca.</div>}
         {pending.map((p) => (
           <SwipeRow key={p.id} p={p} lead={lead} photo={photo} dir="right"
@@ -207,7 +213,7 @@ function Check({ all, c, lead, photo, onFinish }: { all: Product[]; c: StockChec
         <BarcodeScanner title="Cerca nella lista" manualLabel="Scrivi nella ricerca"
           onClose={() => setScan(false)} onManual={() => setScan(false)}
           onResult={(code) => {
-            setScan(false); setQuery(code);
+            setScan(false); setQuery(code); setLoc(null);
             // la lista mostra solo i prodotti con quel codice
             if (!pendingAll.some((p) => p.barcode === code))
               showSnack(found.some((p) => p.barcode === code) ? "Prodotto già trovato" : `Nessun prodotto da trovare con il codice ${code}`);
@@ -247,7 +253,10 @@ function QuantityDialog({ p, onClose, onFound }: { p: Product; onClose: () => vo
 // ---------- 3. Non trovati ----------
 
 function Review({ all, c, lead, photo }: { all: Product[]; c: StockCheck; lead: number; photo: boolean }) {
-  const left = pendingOf(c, all);
+  const leftAll = pendingOf(c, all);
+  const [loc, setLoc] = useState<LocationKey | null>(null);
+  const left = leftAll.filter((p) => loc === null || locationOf(p.location) === loc);
+  const where = loc ? ` in ${LOCATIONS[loc].label}` : "";
   const [confirmAll, setConfirmAll] = useState(false);
   const trash = (list: Product[]) => {
     list.forEach((p) => repo.trash(p));
@@ -256,10 +265,12 @@ function Review({ all, c, lead, photo }: { all: Product[]; c: StockCheck; lead: 
   };
   return (
     <>
-      <Head title={`Non trovati (${left.length})`} sub={`Controllo ${checkLabel(c)} · ${Object.keys(c.found).length} trovati`} />
+      <Head title={`Non trovati (${leftAll.length})`} sub={`Controllo ${checkLabel(c)} · ${Object.keys(c.found).length} trovati`} />
       <div class="stock-list">
+        {c.location === null && leftAll.length > 0 && <LocationFilter list={leftAll} selected={loc} onSelect={setLoc} />}
         <div class="small muted" style={{ margin: "12px 16px 6px" }}>
-          {left.length === 0 ? "🎉 Nessun prodotto rimasto: l'elenco è aggiornato."
+          {leftAll.length === 0 ? "🎉 Nessun prodotto rimasto: l'elenco è aggiornato."
+            : left.length === 0 ? `Nessun prodotto rimasto${where}.`
             : "Questi prodotti sono nell'elenco ma non li hai trovati. Eliminali uno alla volta (cestino o scorri a sinistra) o tutti insieme."}
         </div>
         {left.map((p) => (
@@ -274,15 +285,15 @@ function Review({ all, c, lead, photo }: { all: Product[]; c: StockCheck; lead: 
       <div class="bottom-bar"><div class="stock-actions">
         {left.length > 0 && (
           <button class="btn coral" onClick={() => setConfirmAll(true)}>
-            <Icon name="delete" />{left.length === 1 ? "Elimina il prodotto rimasto" : `Elimina tutti i ${left.length} rimasti`}
+            <Icon name="delete" />{left.length === 1 ? `Elimina il prodotto rimasto${where}` : `Elimina tutti i ${left.length} rimasti${where}`}
           </button>
         )}
-        <button class="btn outline" onClick={() => { setCheck(null); back(); }}>{left.length === 0 ? "Chiudi il controllo" : "Tienili e chiudi il controllo"}</button>
+        <button class="btn outline" onClick={() => { setCheck(null); back(); }}>{leftAll.length === 0 ? "Chiudi il controllo" : "Tienili e chiudi il controllo"}</button>
         <div class="tiny muted" style={{ textAlign: "center" }}>Gli eliminati vanno nel Cestino e si possono recuperare.</div>
       </div></div>
       {confirmAll && (
         <Dialog onClose={() => setConfirmAll(false)}>
-          <h2>{left.length === 1 ? "Eliminare il prodotto rimasto?" : `Eliminare i ${left.length} prodotti rimasti?`}</h2>
+          <h2>{left.length === 1 ? `Eliminare il prodotto rimasto${where}?` : `Eliminare i ${left.length} prodotti rimasti${where}?`}</h2>
           <div class="muted">Verranno spostati negli eliminati: potrai recuperarli dal Cestino.</div>
           <div class="actions">
             <button class="text-btn" onClick={() => setConfirmAll(false)}>Annulla</button>
@@ -291,5 +302,19 @@ function Review({ all, c, lead, photo }: { all: Product[]; c: StockCheck; lead: 
         </Dialog>
       )}
     </>
+  );
+}
+
+/** Filtro per posizione, con il numero di prodotti di ciascuna. */
+function LocationFilter({ list, selected, onSelect }: { list: Product[]; selected: LocationKey | null; onSelect: (l: LocationKey | null) => void }) {
+  return (
+    <div class="chips" style={{ padding: "8px 12px 2px" }}>
+      <button class={"chip" + (selected === null ? " on" : "")} aria-pressed={selected === null} onClick={() => onSelect(null)}>Tutte ({list.length})</button>
+      {(Object.keys(LOCATIONS) as LocationKey[]).map((k) => (
+        <button class={"chip" + (selected === k ? " on" : "")} aria-pressed={selected === k} onClick={() => onSelect(selected === k ? null : k)}>
+          {LOCATIONS[k].emoji} {LOCATIONS[k].label} ({list.filter((p) => locationOf(p.location) === k).length})
+        </button>
+      ))}
+    </div>
   );
 }
